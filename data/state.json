@@ -4,9 +4,27 @@
   "lastBattleByUser": {},
   "owner": {
     "login": "tarcisoferreiradev",
-    "stats": null
+    "stats": {
+      "commits": 59,
+      "prs": 11,
+      "issuesClosed": 0,
+      "power": 103,
+      "rawPower": 103,
+      "effectivePower": 103,
+      "capped": false,
+      "classId": "guardiao-midnight",
+      "className": "Guardião Midnight",
+      "visualName": "Guardião Midnight",
+      "color": "#a78bfa",
+      "level": 16,
+      "hp": 771,
+      "atk": 111,
+      "def": 37,
+      "critChance": 0.43600000000000005,
+      "dodge": 0.12
+    }
   },
   "ranking": [],
-  "statsSource": null,
-  "updatedAt": null
+  "statsSource": "graphql-contributions",
+  "updatedAt": "2026-12-17T20:27:52.644Z"
 }
