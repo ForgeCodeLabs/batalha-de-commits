@@ -2,6 +2,7 @@
   "battles": 1,
   "lastBattle": {
     "date": "2026-12-17",
+    "issueNumber": 5,
     "challenger": {
       "login": "tarxfzk",
       "stats": {
