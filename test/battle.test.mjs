@@ -150,8 +150,7 @@ test("comentário da Issue traz as três atividades, classes e vencedor", () => 
 
 test("SVG usa cor presetada da classe e não inventa dados no inicial", () => {
   const initial = renderSvg(freshState());
-  assert.match(initial, /aguardando primeira atualização/);
-  assert.match(initial, /Ninguém venceu ainda/);
+  assert.doesNotMatch(initial, /BATALHA DE COMMITS|RANKING|Ninguém|aguardando|pode ser você|Clique/);
   const state = freshState();
   applyBattle(state, {
     challengerLogin: "exemplo",
@@ -162,10 +161,9 @@ test("SVG usa cor presetada da classe e não inventa dados no inicial", () => {
   const mock = renderSvg(state, { mock: true });
   assert.match(mock, /MOCK/);
   assert.match(mock, /@exemplo/);
-  assert.match(mock, /Arqueiro/);
+  assert.doesNotMatch(mock, />[^<]*(Arqueiro|Guardião Midnight|poder|ATK|Nv )[^<]*</);
   assert.ok(mock.includes(CLASSES.arqueiro.color));
-  assert.match(mock, /Guardião Midnight/);
-  assert.match(mock, /RANKING DE VENCEDORES/);
+  assert.match(mock, /VS/); assert.match(mock, /HP \d+\/\d+/);
 });
 
 test("SVG embute personagens Blender em base64, anima e respeita reduced-motion", () => {
@@ -197,7 +195,7 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   assert.match(svg, /prefers-reduced-motion: reduce/);
   // Luta em turnos simples em loop de 7,2s, sem exageros.
   for (const kf of ["championTurn", "challengerTurn", "projChamp", "projChal",
-    "damageChal", "damageChamp", "hpBarChal", "hpBarChamp", "turnChamp", "turnChal",
+    "damageChal", "damageChamp", "hpBarChal", "hpBarChamp",
     "vsPulse"]) {
     assert.match(svg, new RegExp(`@keyframes ${kf}`), kf);
   }
@@ -205,8 +203,7 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   assert.match(svg, /class="char challenger fighting"/);
   assert.match(svg, /class="projectile proj-champ"/);
   assert.match(svg, /class="projectile proj-chal"/);
-  assert.match(svg, /TURNO DO CAMPEÃO/);
-  assert.match(svg, /TURNO DO DESAFIANTE/);
+  assert.doesNotMatch(svg, /TURNO|BATALHA DE COMMITS|RANKING|mini-RPG|Clique/);
   assert.doesNotMatch(svg, /IMPACTO!|BLOQUEADO!/);
   // Sem círculos/orbes/anéis decorativos em volta dos personagens.
   assert.doesNotMatch(svg, /class="magic"|class="particle|class="orb|class="aura|class="charge|hit-flash|bg-energy|bg-glow|orbPulse|auraPulse|floatUp/);
