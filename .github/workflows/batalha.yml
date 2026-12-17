@@ -28,6 +28,24 @@ jobs:
         with:
           node-version: 20
 
+      - name: Renomear Issue com desafiante e campeão
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CHALLENGER: ${{ github.event.issue.user.login }}
+        run: |
+          CHAMPION="$(node -p "JSON.parse(require('node:fs').readFileSync('config.json', 'utf8')).championLogin")"
+          if ! printf '%s' "$CHALLENGER" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$'; then
+            echo "Login do desafiante inválido: $CHALLENGER" >&2
+            exit 1
+          fi
+          if ! printf '%s' "$CHAMPION" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$'; then
+            echo "championLogin inválido em config.json: $CHAMPION" >&2
+            exit 1
+          fi
+          gh issue edit "$ISSUE_NUMBER" --title "⚔️ @$CHALLENGER desafiou @$CHAMPION"
+
       - name: Rodar batalha ou atualização
         id: run
         env:
