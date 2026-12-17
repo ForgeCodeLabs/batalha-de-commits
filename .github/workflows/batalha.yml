@@ -44,7 +44,7 @@ jobs:
             echo "championLogin inválido em config.json: $CHAMPION" >&2
             exit 1
           fi
-          gh issue edit "$ISSUE_NUMBER" --title "⚔️ @$CHALLENGER desafiou @$CHAMPION"
+          gh issue edit "$ISSUE_NUMBER" --title "⚔️ @$CHAMPION foi desafiado por @$CHALLENGER"
 
       - name: Rodar batalha ou atualização
         id: run
