@@ -6,6 +6,12 @@ on:
   schedule:
     - cron: "17 12 * * *" # atualização diária dos stats do campeão (12:17 UTC)
   workflow_dispatch:
+    inputs:
+      modo:
+        description: "atualizar (stats públicos do campeão) ou recalcular (última batalha)"
+        type: choice
+        default: atualizar
+        options: [atualizar, recalcular]
 
 permissions:
   contents: write
@@ -27,6 +33,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Rodar testes
+        run: npm test
 
       - name: Renomear Issue com desafiante e campeão
         if: github.event_name == 'issues'
@@ -49,7 +57,9 @@ jobs:
       - name: Rodar batalha ou atualização
         id: run
         env:
+          # Só GITHUB_TOKEN e só dados públicos, igual para todos (sem token pessoal).
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
           # O desafiante é o AUTOR da Issue, nunca um @ digitado no texto:
           # ninguém batalha fingindo ser outra pessoa.
           CHALLENGER: ${{ github.event.issue.user.login }}
@@ -59,6 +69,8 @@ jobs:
           set +e
           if [ "${{ github.event_name }}" = "issues" ]; then
             node src/cli.mjs battle "$CHALLENGER" > /tmp/resultado.md
+          elif [ "${{ inputs.modo }}" = "recalcular" ]; then
+            node src/cli.mjs recalc-last > /tmp/resultado.md
           else
             node src/cli.mjs update > /tmp/resultado.md
           fi
@@ -71,6 +83,7 @@ jobs:
           git config user.name "batalha-de-commits[bot]"
           git config user.email "batalha-de-commits[bot]@users.noreply.github.com"
           git add data/state.json assets/batalha.svg
+          git add assets/batalhas 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "Sem mudanças para commitar."
           else
