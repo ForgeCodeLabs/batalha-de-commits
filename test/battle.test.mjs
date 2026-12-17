@@ -140,7 +140,7 @@ test("comentário da Issue traz as três atividades, classes e vencedor", () => 
   };
   const result = applyBattle(state, { ...args, now: new Date("2026-12-17T12:00:00Z") });
   const md = battleComment({ ...args, result });
-  assert.match(md, /Resultado da Batalha de Commits/);
+  assert.match(md, /A luta/); assert.match(md, /raw.githubusercontent.com\/ForgeCodeLabs\/batalha-de-commits\/main\/assets\/batalha.svg/); assert.match(md, /Ver_a_luta_na_vitrine/); assert.ok(md.indexOf("batalha.svg") < md.indexOf("Vencedor"));
   assert.match(md, /Guardião Midnight/);
   assert.match(md, /Berserker/);
   assert.match(md, /Issues fechadas/);
