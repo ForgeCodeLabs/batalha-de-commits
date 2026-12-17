@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   CLASSES, CHAMPION_CLASS, powerFromActivity, challengerEffectivePower,
   statsFromCommits, statsForChampion, statsForChallenger,
-  normalizeClass, classFromIssueBody, simulateBattle, weekKey,
+  normalizeClass, classFromIssueBody, simulateBattle, weekKey, applyClassMods, damageForHit, MAX_DAMAGE_FRACTION,
 } from "../src/battle.mjs";
-import { applyBattle, battleComment, selfChallengeRefusal } from "../src/cli.mjs";
+import { applyBattle, battleComment, selfChallengeRefusal, battleSvgPath } from "../src/cli.mjs";
 import { renderSvg } from "../src/render.mjs";
 import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
 
@@ -19,6 +19,21 @@ test("auto-desafio é recusa clara, sem exceção (Issue #3)", () => {
   assert.match(refusal, /Desafio recusado/);
   assert.match(refusal, /não pode desafiar a si mesmo/);
   assert.equal(selfChallengeRefusal("tarcisoferreiradev", "outra-pessoa"), null);
+});
+
+test("buffs/debuffs de cada classe são % sobre a base final", () => {
+  const base = { hp: 124, atk: 20, def: 10, critChance: 0.1, dodge: 0 };
+  assert.equal(applyClassMods(base, CLASSES.arqueiro).hp, 118); assert.equal(applyClassMods(base, CLASSES.arqueiro).atk, 21); assert.equal(applyClassMods(base, CLASSES.arqueiro).def, 9);
+  assert.equal(applyClassMods(base, CLASSES.cavaleiro).hp, 143);
+  assert.equal(applyClassMods(base, CLASSES.mago).hp, 112);
+  assert.equal(applyClassMods(base, CLASSES.berserker).atk, 24);
+});
+
+test("dano sem hitkill e sem piso que force 1 (Issue #5)", () => {
+  assert.equal(damageForHit({ atk: 103, def: 5, defenderHp: 124, variance: 1.25, crit: true }), Math.ceil(124 * MAX_DAMAGE_FRACTION));
+  assert.ok(damageForHit({ atk: 19, def: 37, defenderHp: 587 }) > 1);
+  assert.equal(battleSvgPath(5), "assets/batalhas/issue-5.svg");
+  assert.equal(battleSvgPath(null), "assets/batalha.svg");
 });
 
 test("poder soma commits + 4×PRs + 3×issues fechadas", () => {
