@@ -92,21 +92,24 @@ function characterImage(cx, baseY, classId, height, accent, flip = false, champi
 function combatEffects(chalColor, champDamage, chalDamage) {
   return `<g class="combat">
     <g class="projectile proj-champ" opacity="0"><circle r="11" fill="#a855f7" opacity=".55"/><circle r="7" fill="#c4b5fd"/><circle r="3" fill="#fff"/></g>
-    <text class="damage damage-chal" x="430" y="158" text-anchor="middle" font-size="30" font-weight="900" fill="#fda4af" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${champDamage}</text>
+    <text class="damage damage-chal" x="632" y="150" text-anchor="middle" font-size="30" font-weight="900" fill="#fda4af" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${champDamage}</text>
     <g class="projectile proj-chal" opacity="0"><circle r="10" fill="${chalColor}" opacity=".55"/><circle r="6" fill="${chalColor}"/><circle r="2.5" fill="#fff"/></g>
-    <text class="damage damage-champ" x="150" y="158" text-anchor="middle" font-size="24" font-weight="900" fill="#fcd34d" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${chalDamage}</text>
+    <text class="damage damage-champ" x="268" y="150" text-anchor="middle" font-size="24" font-weight="900" fill="#fcd34d" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${chalDamage}</text>
   </g>`;
 }
 
-// Arena Midnight Purple atrás dos lutadores, deslocada para ficar mais
-// centralizada no card: no PNG o centro do portal/chão fica em ~32,5% da
-// largura, então x=95 leva esse centro para ~x=387 (antes ~x=292). Espelha a cena de
-// blender/cenario.py: portal com cristais orbitando, pilares com cristal,
-// chão circular com anéis de energia e aglomerados de cristais.
+// Arena Midnight Purple atrás dos lutadores, CENTRALIZADA no card: no PNG
+// (1200×560) o centro do portal/chão fica em x≈390 (32,5% da largura) e o
+// centro do chão em y≈395. Escala 0,85 (1020×476) com x=119 leva o centro
+// do portal/chão para x≈450 (119 + 390×0,85) e y=-14 põe o centro do chão
+// em y≈322, com a frente do disco perto da base do card. A máscara
+// arenaMask esmaece a borda esquerda do PNG sobre o fundo, sem emenda.
+// Espelha a cena de blender/cenario.py: portal com cristais orbitando,
+// pilares com cristal, chão circular e aglomerados de cristais.
 function arenaBackground() {
   const uri = arenaDataUri();
   if (uri) {
-    return `<g class="arena-bg arena-render"><rect width="900" height="420" fill="url(#arenaBase)"/><image class="arena-render-image" href="${uri}" x="95" y="0" width="900" height="420" preserveAspectRatio="xMidYMid slice"/><rect width="900" height="420" fill="url(#arenaShade)"/></g>`;
+    return `<g class="arena-bg arena-render"><rect width="900" height="420" fill="url(#arenaBase)"/><image class="arena-render-image" href="${uri}" x="119" y="-14" width="1020" height="476" preserveAspectRatio="xMidYMid slice" mask="url(#arenaMask)"/><rect width="900" height="420" fill="url(#arenaShade)"/></g>`;
   }
   const pillar = (x, top, broken = false) => `<g class="arena-pillar">
     <rect x="${x - 17}" y="292" width="34" height="16" rx="3" fill="#241243"/>
@@ -132,7 +135,7 @@ function arenaBackground() {
   const stars = [[70, 96], [150, 84], [430, 92], [520, 110], [650, 88], [760, 104], [845, 84], [700, 150], [820, 170], [96, 150], [492, 150]]
     .map(([x, y], i) => `<circle class="arena-star" cx="${x}" cy="${y}" r="${i % 3 === 0 ? 2 : 1.4}" fill="#e8e4ff" opacity=".7"/>`).join("");
   return `<g class="arena-bg arena-vector">
-    <g class="arena-centered" transform="translate(95,0)">
+    <g class="arena-centered" transform="translate(160,0)">
     ${stars}
     <g class="arena-portal">
       <circle cx="290" cy="212" r="96" fill="#2e1065" opacity=".55"/>
@@ -178,12 +181,15 @@ export function renderSvg(state, { mock = false } = {}) {
   const chalTurn = chal ? turnHp(last.challengerHpLeft, chal.stats.hp, champDamageRaw) : null;
   const champTurn = chal && ownerStats ? turnHp(last.ownerHpLeft, ownerStats.hp, Math.min(chalDamageRaw, Math.max(1, Math.floor(champDamageRaw * 0.6)))) : null;
   const f3 = (v) => Number(v.toFixed(3));
+  // Composição simétrica em torno do centro do card/arena (x=450):
+  // campeão em x=268 e desafiante em x=632 (±182), os dois com a base
+  // (pés/disco do render) em y=342 sobre o chão da arena, HP logo abaixo.
   const chalBlock = chal
-    ? `${characterImage(430, 300, chal.stats.classId ?? "cavaleiro", 158, chalColor, true, false, true)}
-       <text x="430" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text>
-       ${hpBar(340, 302, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", chalTurn)}`
-    : `${characterImage(430, 300, "cavaleiro", 158, "#5b4a8a", true)}
-       <text x="430" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">?</text>`;
+    ? `${characterImage(632, 342, chal.stats.classId ?? "cavaleiro", 164, chalColor, true, false, true)}
+       <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text>
+       ${hpBar(542, 350, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", chalTurn)}`
+    : `${characterImage(632, 342, "cavaleiro", 164, "#5b4a8a", true)}
+       <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">?</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-label="Batalha de Commits">
   <defs>
@@ -198,6 +204,12 @@ export function renderSvg(state, { mock = false } = {}) {
       <stop offset="0.52" stop-color="#100d16"/><stop offset="0.62" stop-color="#261f33"/>
       <stop offset="1" stop-color="#4b3b63"/>
     </linearGradient>
+    <linearGradient id="arenaFade" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="200" y2="0">
+      <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="arenaMask" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="420">
+      <rect width="900" height="420" fill="url(#arenaFade)"/>
+    </mask>
     <linearGradient id="arenaShade" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#0a0518" stop-opacity="0.12"/>
       <stop offset="0.62" stop-color="#0a0518" stop-opacity="0.18"/>
@@ -234,9 +246,9 @@ export function renderSvg(state, { mock = false } = {}) {
       60%,100%{transform:translate(0,0) rotate(0deg)}}
     .projectile{transform-box:view-box;transform-origin:0 0}
     .proj-champ{animation:projChamp 7.2s ease-in infinite}
-    @keyframes projChamp{0%,16%{opacity:0;transform:translate(238px,214px)}19%{opacity:1;transform:translate(300px,210px)}22%{opacity:1;transform:translate(402px,214px)}24%,100%{opacity:0;transform:translate(414px,214px)}}
+    @keyframes projChamp{0%,16%{opacity:0;transform:translate(348px,245px)}19%{opacity:1;transform:translate(450px,240px)}22%{opacity:1;transform:translate(552px,245px)}24%,100%{opacity:0;transform:translate(564px,245px)}}
     .proj-chal{animation:projChal 7.2s ease-in infinite}
-    @keyframes projChal{0%,48%{opacity:0;transform:translate(342px,214px)}51%{opacity:1;transform:translate(282px,210px)}54%{opacity:1;transform:translate(180px,214px)}56%,100%{opacity:0;transform:translate(168px,214px)}}
+    @keyframes projChal{0%,48%{opacity:0;transform:translate(552px,245px)}51%{opacity:1;transform:translate(450px,240px)}54%{opacity:1;transform:translate(348px,245px)}56%,100%{opacity:0;transform:translate(336px,245px)}}
     .damage{transform-box:fill-box;transform-origin:center}
     .damage-chal{animation:damageChal 7.2s ease-out infinite}
     @keyframes damageChal{0%,21%{opacity:0;transform:translateY(10px) scale(.8)}24%{opacity:1;transform:translateY(0) scale(1.12)}28%{opacity:1;transform:translateY(-14px) scale(1)}38%,100%{opacity:0;transform:translateY(-36px) scale(1)}}
@@ -272,10 +284,10 @@ export function renderSvg(state, { mock = false } = {}) {
   ${arenaBackground()}
   ${mock ? '<text x="18" y="24" font-family="Segoe UI,Arial,sans-serif" font-size="10" fill="#9d8fd0">MOCK</text>' : ""}
   <g font-family="Segoe UI,Arial,sans-serif">
-    ${characterImage(150, 302, "campeao", 174, "#a78bfa", false, true, Boolean(chal))}
-    <text x="150" y="106" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
-    ${ownerStats ? hpBar(60, 302, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, "#7c3aed", "hp-champ", champTurn) : ""}
-    <text class="vs" x="290" y="215" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
+    ${characterImage(268, 342, "campeao", 180, "#a78bfa", false, true, Boolean(chal))}
+    <text x="268" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
+    ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, "#7c3aed", "hp-champ", champTurn) : ""}
+    <text class="vs" x="450" y="252" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
     ${chalBlock}
     ${chal ? combatEffects(chalColor, chalTurn.damage, champTurn.damage) : ""}
     ${rankingRows}
