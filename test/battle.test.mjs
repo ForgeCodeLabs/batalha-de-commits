@@ -306,3 +306,34 @@ test("integração: campeão escolhe personagem não exclusivo via config", () =
   const chal = statsForChallenger({ commits: 9999, prs: 99, issuesClosed: 99 }, { commits: 10 }, "berserker");
   assert.ok(champ.hp > chal.hp && champ.atk > chal.atk && champ.def > chal.def);
 });
+
+
+test("Issue mostra modelos 3D e vantagens; workflow renomeia com autor e campeão", () => {
+  const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/batalha.yml", import.meta.url), "utf8");
+  // Título inicial sem @ vazio: o GitHub não injeta o autor no formulário.
+  assert.match(tpl, /title: "\[BATALHA\] Desafio"/);
+  assert.doesNotMatch(tpl, /Desafio de @/);
+  // Campeão aparece só como exclusivo, fora do dropdown.
+  assert.match(tpl, /campeao-svg\.png/);
+  assert.match(tpl, /Guardião Midnight.*exclusivo/s);
+  assert.doesNotMatch(tpl, /- "Guardião Midnight/);
+  // Cada personagem escolhível tem modelo 3D, arma e vantagens/stats.
+  const expected = {
+    cavaleiro: ["cavaleiro-svg.png", "HP **+15%**", "DEF **+25%**", "Esquiva **3%**"],
+    mago: ["mago-svg.png", "ATK **+10%**", "Crítico **+10 p.p.**", "Esquiva **5%**"],
+    arqueiro: ["arqueiro-svg.png", "ATK **+5%**", "Crítico **+4 p.p.**", "Esquiva **10%**"],
+    berserker: ["berserker-svg.png", "ATK **+20%**", "DEF **-30%**", "Esquiva **2%**"],
+  };
+  for (const c of SELECTABLE_CHARACTERS) {
+    assert.ok(tpl.includes(c.visualName), c.visualName);
+    for (const part of expected[c.id]) assert.ok(tpl.includes(part), `${c.id}: ${part}`);
+  }
+  assert.equal((tpl.match(/assets\/personagens\/[a-z]+-svg\.png/g) ?? []).length, 5);
+  // Workflow usa o autor real da Issue e o campeão do config.json.
+  assert.match(workflow, /permissions:\s*\n\s+contents: write\s*\n\s+issues: write/);
+  assert.match(workflow, /CHALLENGER: \$\{\{ github\.event\.issue\.user\.login \}\}/);
+  assert.match(workflow, /championLogin/);
+  assert.match(workflow, /gh issue edit "\$ISSUE_NUMBER" --title "⚔️ @\$CHALLENGER desafiou @\$CHAMPION"/);
+  assert.ok(workflow.indexOf("Renomear Issue") < workflow.indexOf("Rodar batalha"));
+});
