@@ -455,6 +455,42 @@ test("batalha com poder de histórico inteiro resolve dentro do limite de turnos
   }
 });
 
+test("limites dos stats explicados no README, template e comentário", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
+  const state = freshState();
+  const args = {
+    challengerLogin: "visitante",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    challengerClass: "mago",
+  };
+  const result = applyBattle(state, { ...args, now: new Date("2026-12-17T12:00:00Z") });
+  const md = battleComment({ ...args, result });
+
+  for (const [name, text] of [["README", readme], ["template", tpl], ["comentário", md]]) {
+    assert.match(text, /outside collaborator/i, name);
+    assert.match(text, /organizaç(ões|ão)[\s\S]{0,120}não é membro/i, name);
+    assert.match(text, /e-mail não vinculado/i, name);
+    assert.match(text, /fork/i, name);
+    assert.match(text, /branch[\s>]+não mergeada|branches não mergeadas/i, name);
+    assert.match(text, /repositórios apagados/i, name);
+    assert.match(text, /busca pública|indexado pela busca/i, name);
+    assert.match(text, /indexad/i, name);
+  }
+
+  // Detalhe técnico fica no README: token do repositório, privacidade do
+  // contributionsCollection e agregado restrito sem divisão por tipo.
+  assert.match(readme, /GITHUB_TOKEN.*repositório/s);
+  assert.match(readme, /contributionsCollection/);
+  assert.match(readme, /read:user/);
+  assert.match(readme, /restrictedContributionsCount/);
+  assert.match(readme, /SSO/);
+  assert.match(readme, /Ser\s+membro também não basta/);
+  assert.match(md, /Por que meus stats podem vir menores\?/);
+  assert.match(tpl, /Limites dos stats/);
+});
+
 test("textos falam histórico inteiro, não últimos 7 dias", () => {
   for (const path of ["../README.md", "../.github/ISSUE_TEMPLATE/desafio.yml", "../package.json"]) {
     const text = readFileSync(new URL(path, import.meta.url), "utf8");
