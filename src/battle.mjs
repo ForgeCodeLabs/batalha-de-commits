@@ -93,7 +93,9 @@ const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
  */
 export function powerFromActivity(activity = {}) {
   const commits = n(activity.commits), prs = n(activity.prs), issuesClosed = n(activity.issuesClosed);
-  return { commits, prs, issuesClosed, power: commits + 4 * prs + 3 * issuesClosed };
+  // Só atividade PÚBLICA, igual para campeão e desafiante (sem token pessoal):
+  // contribuições privadas/restritas do gráfico do perfil NÃO entram.
+  return { commits, prs, issuesClosed, contributions: commits + prs + issuesClosed, power: commits + 4 * prs + 3 * issuesClosed };
 }
 
 /**
@@ -130,6 +132,17 @@ export function challengerEffectivePower(challengerPower, championPower) {
   return Math.min(n(challengerPower), Math.floor(n(championPower) * 1.1) + 15);
 }
 
+/** Buffs/debuffs da classe: percentual sobre a base FINAL (ex.: HP base 124 de Arqueiro, -5%, vira 118), sem piso/clamp além do mínimo 1. */
+export function applyClassMods(base, cls) {
+  return {
+    hp: Math.max(1, Math.round(base.hp * cls.hpMult)),
+    atk: Math.max(1, Math.round(base.atk * cls.atkMult)),
+    def: Math.max(1, Math.round(base.def * cls.defMult)),
+    critChance: Math.min(0.4, base.critChance + cls.critBonus),
+    dodge: cls.dodge,
+  };
+}
+
 /** Stats do desafiante: base do poder efetivo × perfil da classe escolhida. */
 export function statsForChallenger(activity, championActivity, classValue) {
   const cls = normalizeClass(classValue?.id ?? classValue);
@@ -144,11 +157,7 @@ export function statsForChallenger(activity, championActivity, classValue) {
     capped: effectivePower < raw.power,
     classId: cls.id, className: cls.name, visualName: cls.visualName, color: cls.color,
     level: base.level,
-    hp: Math.round(base.hp * cls.hpMult),
-    atk: Math.round(base.atk * cls.atkMult),
-    def: Math.round(base.def * cls.defMult),
-    critChance: Math.min(0.4, base.critChance + cls.critBonus),
-    dodge: cls.dodge,
+    ...applyClassMods(base, cls),
   };
 }
 
