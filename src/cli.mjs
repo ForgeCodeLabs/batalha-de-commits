@@ -22,6 +22,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = join(ROOT, "data", "state.json");
 const SVG_PATH = join(ROOT, "assets", "batalha.svg");
 
+export function selfChallengeRefusal(championLogin, challengerLogin) {
+  if (championLogin.toLowerCase() !== challengerLogin.toLowerCase()) return null;
+  return "⚔️ **Desafio recusado:** o campeão não pode desafiar a si mesmo. Abra uma Issue desafiando outra pessoa — ou aguarde um desafiante.";
+}
+
 export function loadState() {
   return JSON.parse(readFileSync(STATE_PATH, "utf8"));
 }
@@ -168,7 +173,12 @@ async function main() {
   if (cmd === "battle") {
     const login = String(arg ?? "").replace(/^@/, "");
     if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(login)) throw new Error(`Login inválido: ${arg}`);
-    if (login.toLowerCase() === OWNER.toLowerCase()) throw new Error("O campeão não pode desafiar a si mesmo.");
+    const selfRefusal = selfChallengeRefusal(OWNER, login);
+    if (selfRefusal) {
+      console.log(selfRefusal);
+      process.exitCode = 3; // sinal para o workflow só comentar e fechar
+      return;
+    }
     const today = new Date().toISOString().slice(0, 10);
     if (state.lastBattleByUser?.[login.toLowerCase()] === today) {
       console.log(`@${login} já batalhou hoje. Volte amanhã para uma nova luta. ⚔️`);
