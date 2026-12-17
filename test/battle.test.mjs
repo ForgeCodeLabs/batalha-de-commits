@@ -180,11 +180,12 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   assert.match(svg, /class="arena-bg arena-(vector|render)"/);
   assert.ok(svg.indexOf("arena-bg") < svg.indexOf("char champion"), "arena fica atrás dos personagens");
   if (svg.includes("arena-render")) {
-    // PNG da arena deslocado para a direita: centro do portal/chão ~x=387.
-    assert.match(svg, /class="arena-render-image"[^>]* x="95" y="0" width="900" height="420"/);
+    // PNG da arena em escala 0,85 com x=119: centro do portal/chão
+    // (x≈390 no PNG) cai em x≈450, o centro do card.
+    assert.match(svg, /class="arena-render-image"[^>]* x="119" y="-14" width="1020" height="476"/);
   }
   if (svg.includes("arena-vector")) {
-    assert.match(svg, /class="arena-centered" transform="translate\(110,0\)"/);
+    assert.match(svg, /class="arena-centered" transform="translate\(160,0\)"/);
     assert.match(svg, /class="arena-portal"/);
     assert.match(svg, /class="arena-pillar"/);
     assert.match(svg, /class="arena-floor"/);
@@ -201,6 +202,14 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   }
   assert.match(svg, /class="char champion fighting"/);
   assert.match(svg, /class="char challenger fighting"/);
+  // Composição centrada: VS no centro (x=450), lutadores simétricos
+  // (campeão x=268, desafiante x=632) com HP abaixo de cada um.
+  assert.match(svg, /class="vs" x="450"/);
+  assert.match(svg, /@visitante<\/text>/);
+  assert.match(svg, /<text x="268" y="148"[^>]*>@/);
+  assert.match(svg, /<text x="632" y="148"[^>]*>@visitante<\/text>/);
+  assert.match(svg, /class="hp hp-champ"><rect x="178" y="350"/);
+  assert.match(svg, /class="hp hp-chal"><rect x="542" y="350"/);
   assert.match(svg, /class="projectile proj-champ"/);
   assert.match(svg, /class="projectile proj-chal"/);
   assert.doesNotMatch(svg, /TURNO|BATALHA DE COMMITS|RANKING|mini-RPG|Clique/);
