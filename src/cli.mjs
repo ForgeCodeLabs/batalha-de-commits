@@ -112,7 +112,7 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     ``,
     `## Resultado`,
     ``,
-    `Poder do histórico inteiro da conta = commits + 4×PRs + 3×issues fechadas, desde a criação da conta. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
+    `Poder do histórico PÚBLICO inteiro da conta = commits + 4×PRs + 3×issues fechadas, desde a criação da conta. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
     ``,
     `| Lutador | Classe | Commits | PRs | Issues fechadas | Poder | Nível | HP | ATK |`,
     `|---|---|---|---|---|---|---|---|---|`,
