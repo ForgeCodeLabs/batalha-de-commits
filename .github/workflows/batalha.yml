@@ -1,0 +1,75 @@
+name: Batalha de Commits
+
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "17 12 * * *" # atualização diária dos stats do campeão (12:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: batalha-de-commits
+  cancel-in-progress: false
+
+jobs:
+  batalha:
+    # Só roda para Issues de desafio ou atualização agendada/manual.
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.title, '[BATALHA]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Rodar batalha ou atualização
+        id: run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # O desafiante é o AUTOR da Issue, nunca um @ digitado no texto:
+          # ninguém batalha fingindo ser outra pessoa.
+          CHALLENGER: ${{ github.event.issue.user.login }}
+          # Corpo da Issue (dropdown de classe) via env, nunca interpolado no shell:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set +e
+          if [ "${{ github.event_name }}" = "issues" ]; then
+            node src/cli.mjs battle "$CHALLENGER" > /tmp/resultado.md
+          else
+            node src/cli.mjs update > /tmp/resultado.md
+          fi
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          cat /tmp/resultado.md
+
+      - name: Commitar estado e SVG atualizados
+        if: steps.run.outputs.exit_code == '0'
+        run: |
+          git config user.name "batalha-de-commits[bot]"
+          git config user.email "batalha-de-commits[bot]@users.noreply.github.com"
+          git add data/state.json assets/batalha.svg
+          if git diff --cached --quiet; then
+            echo "Sem mudanças para commitar."
+          else
+            git commit -m "⚔️ Batalha de Commits: atualiza vitrine"
+            git push
+          fi
+
+      - name: Comentar resultado e fechar a Issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ steps.run.outputs.exit_code }}" = "0" ] || [ "${{ steps.run.outputs.exit_code }}" = "3" ]; then
+            gh issue comment "${{ github.event.issue.number }}" --body-file /tmp/resultado.md
+            gh issue close "${{ github.event.issue.number }}" --reason completed
+          else
+            gh issue comment "${{ github.event.issue.number }}" --body "A batalha falhou por um erro interno. O campeão foi avisado; tente novamente mais tarde. ⚔️"
+            gh issue close "${{ github.event.issue.number }}" --reason "not planned"
+            exit 1
+          fi

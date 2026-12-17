@@ -1,0 +1,41 @@
+name: ⚔️ Desafiar o campeão
+description: Batalhe contra o Guardião Midnight de @tarcisoferreiradev. Seu poder vem de commits, PRs e issues fechadas dos últimos 7 dias.
+title: "[BATALHA] Desafio de @"
+labels: ["batalha"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ⚔️ Batalha de Commits
+
+        Ao enviar esta Issue, um robô consulta sua atividade dos últimos 7 dias
+        (commits + 4×PRs + 3×issues fechadas = seu poder), simula a batalha
+        contra o **Guardião Midnight**, personagem exclusivo do campeão, e
+        comenta o resultado aqui. Se você vencer, entra para o ranking de
+        vencedores na vitrine dele.
+
+        Escolha sua classe abaixo. A cor de cada classe é presetada:
+        Cavaleiro azul, Mago gelo ciano, Arqueiro verde, Berserker vermelho.
+
+        Regras: uma batalha por pessoa por dia. O desafiante é o autor desta
+        Issue, então não adianta escrever o @ de outra pessoa.
+  - type: dropdown
+    id: classe
+    attributes:
+      label: Sua classe
+      description: Define seu personagem, sua cor presetada e seu perfil de stats.
+      options:
+        - "Cavaleiro (azul, mais HP e defesa)"
+        - "Mago (gelo ciano, mais crítico)"
+        - "Arqueiro (verde, mais esquiva)"
+        - "Berserker (vermelho, mais ataque, menos defesa)"
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    id: aceite
+    attributes:
+      label: Confirmação
+      options:
+        - label: Quero batalhar agora
+          required: true

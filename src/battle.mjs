@@ -1,0 +1,238 @@
+// Batalha de Commits — lógica pura da batalha (sem rede, sem dependências).
+
+export const OWNER = "tarcisoferreiradev";
+
+/**
+ * Classes do desafiante. A cor é PRESETADA por classe (o visitante não
+ * escolhe cor, só a classe) e cada classe tem um perfil de stats.
+ */
+export const CLASSES = {
+  cavaleiro: {
+    id: "cavaleiro", name: "Cavaleiro", color: "#38bdf8", // azul presetado
+    hpMult: 1.15, atkMult: 0.95, defMult: 1.25, critBonus: 0, dodge: 0.03,
+    desc: "mais HP e defesa",
+  },
+  mago: {
+    id: "mago", name: "Mago", color: "#22d3ee", // gelo ciano presetado
+    hpMult: 0.9, atkMult: 1.1, defMult: 0.85, critBonus: 0.10, dodge: 0.05,
+    desc: "mais crítico",
+  },
+  arqueiro: {
+    id: "arqueiro", name: "Arqueiro", color: "#4ade80", // verde presetado
+    hpMult: 0.95, atkMult: 1.05, defMult: 0.9, critBonus: 0.04, dodge: 0.10,
+    desc: "mais esquiva",
+  },
+  berserker: {
+    id: "berserker", name: "Berserker", color: "#f87171", // vermelho presetado
+    hpMult: 1.05, atkMult: 1.2, defMult: 0.7, critBonus: 0.05, dodge: 0.02,
+    desc: "mais ataque, menos defesa",
+  },
+};
+
+/**
+ * Personagem EXCLUSIVO do campeão: ninguém mais pode escolhê-lo.
+ * Cor presetada Midnight Purple + dourado, bônus de campeão por cima
+ * dos stats base (ver statsForChampion).
+ */
+export const CHAMPION_CLASS = {
+  id: "guardiao-midnight", name: "Guardião Midnight", color: "#a78bfa", accent: "#f5c451",
+  desc: "personagem exclusivo do campeão",
+};
+
+export const CHAMPION_BONUS = {
+  hpMult: 1.35, hpFlat: 80, hpFloor: 300,
+  atkMult: 1.35, atkFlat: 12, atkFloor: 50,
+  defMult: 1.35, defFlat: 5, defFloor: 20,
+  critBonus: 0.15, critFloor: 0.27, critCap: 0.45,
+  dodge: 0.12,
+};
+
+const stripAccents = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Normaliza a classe vinda da Issue (aceita nome, id, acento, caixa). */
+export function normalizeClass(value) {
+  const key = stripAccents(value).toLowerCase().trim();
+  return CLASSES[key] ?? CLASSES.cavaleiro;
+}
+
+/** Extrai a classe escolhida do corpo da Issue (dropdown do template). */
+export function classFromIssueBody(body) {
+  const text = stripAccents(body);
+  for (const cls of Object.values(CLASSES)) {
+    if (new RegExp(`\\b${cls.id}\\b`, "i").test(text)) return cls;
+  }
+  return CLASSES.cavaleiro;
+}
+
+const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
+
+/**
+ * Poder da semana a partir de TRÊS atividades (não só commits):
+ *   poder = commits + 4×PRs + 3×issues fechadas
+ * PR e issue fechada pesam mais: são entregas completas, não só pushes.
+ */
+export function powerFromActivity(activity = {}) {
+  const commits = n(activity.commits), prs = n(activity.prs), issuesClosed = n(activity.issuesClosed);
+  return { commits, prs, issuesClosed, power: commits + 4 * prs + 3 * issuesClosed };
+}
+
+/** Stats base a partir do poder efetivo. Determinístico e auditável. */
+export function baseStats(power) {
+  const p = n(power);
+  return {
+    power: p,
+    level: 1 + Math.floor(Math.sqrt(p)),
+    hp: 100 + p * 4,
+    atk: 12 + Math.round(Math.sqrt(p) * 6),
+    def: 4 + Math.round(Math.sqrt(p) * 2),
+    critChance: Math.min(0.35, 0.08 + p * 0.002),
+    dodge: 0,
+  };
+}
+
+/**
+ * Teto suave do desafiante: o poder efetivo dele nunca passa de
+ * 1,1× o poder do campeão + 15. Isso, somado ao bônus de campeão,
+ * garante o campeão estatisticamente mais forte (HP, ATK, DEF,
+ * crítico e esquiva) MESMO se o desafiante tiver muito mais
+ * commits/PRs/issues na semana — ver teste de varredura.
+ * Não é invencível absoluto: crítico, esquiva, variância de dano e o
+ * primeiro ataque do desafiante ainda permitem uma zebra rara, que é
+ * o que mantém o ranking de vencedores possível.
+ */
+export function challengerEffectivePower(challengerPower, championPower) {
+  return Math.min(n(challengerPower), Math.floor(n(championPower) * 1.1) + 15);
+}
+
+/** Stats do desafiante: base do poder efetivo × perfil da classe escolhida. */
+export function statsForChallenger(activity, championActivity, classValue) {
+  const cls = normalizeClass(classValue?.id ?? classValue);
+  const raw = powerFromActivity(activity);
+  const champ = powerFromActivity(championActivity);
+  const effectivePower = challengerEffectivePower(raw.power, champ.power);
+  const base = baseStats(effectivePower);
+  return {
+    ...raw,
+    rawPower: raw.power,
+    effectivePower,
+    capped: effectivePower < raw.power,
+    classId: cls.id, className: cls.name, color: cls.color,
+    level: base.level,
+    hp: Math.round(base.hp * cls.hpMult),
+    atk: Math.round(base.atk * cls.atkMult),
+    def: Math.round(base.def * cls.defMult),
+    critChance: Math.min(0.4, base.critChance + cls.critBonus),
+    dodge: cls.dodge,
+  };
+}
+
+/** Stats do campeão: base do poder real + bônus exclusivo do Guardião Midnight. */
+export function statsForChampion(activity) {
+  const raw = powerFromActivity(activity);
+  const base = baseStats(raw.power);
+  const b = CHAMPION_BONUS;
+  return {
+    ...raw,
+    rawPower: raw.power,
+    effectivePower: raw.power,
+    capped: false,
+    classId: CHAMPION_CLASS.id, className: CHAMPION_CLASS.name, color: CHAMPION_CLASS.color,
+    level: base.level + 5, // o campeão sempre aparece 5 níveis acima do base
+    hp: Math.max(b.hpFloor, Math.round(base.hp * b.hpMult) + b.hpFlat),
+    atk: Math.max(b.atkFloor, Math.round(base.atk * b.atkMult) + b.atkFlat),
+    def: Math.max(b.defFloor, Math.round(base.def * b.defMult) + b.defFlat),
+    critChance: Math.min(b.critCap, Math.max(b.critFloor, base.critChance + b.critBonus)),
+    dodge: b.dodge,
+  };
+}
+
+/** Compatibilidade: stats só de commits (sem classe/bônus). */
+export function statsFromCommits(commits) {
+  const raw = powerFromActivity({ commits });
+  return { ...raw, ...baseStats(raw.power) };
+}
+
+/** RNG determinístico (mulberry32) semeado por texto: mesma luta, mesmo resultado. */
+export function seededRng(seedText) {
+  let h = 2166136261;
+  for (const ch of String(seedText)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  let a = h >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const MOVES = [
+  "Commit Crítico", "Force Push", "Rebase Selvagem", "Merge Perfeito",
+  "Hotfix Relâmpago", "Refactor Brutal", "Deploy de Sexta", "Code Review Fatal",
+];
+
+/**
+ * Simula a batalha por turnos alternados. O desafiante ataca primeiro
+ * (vantagem de quem visita). Esquiva pode anular um golpe.
+ */
+export function simulateBattle({ owner, challenger, weekKey }) {
+  const seed = `${weekKey}:${owner.login}vs${challenger.login}:${owner.stats.rawPower ?? owner.stats.power}:${challenger.stats.rawPower ?? challenger.stats.power}:${challenger.stats.classId ?? ""}`;
+  const rng = seededRng(seed);
+  const fighters = [
+    { ...challenger, hpLeft: challenger.stats.hp },
+    { ...owner, hpLeft: owner.stats.hp },
+  ];
+  const log = [];
+  let turn = 0;
+  while (fighters[0].hpLeft > 0 && fighters[1].hpLeft > 0 && turn < 60) {
+    const atk = fighters[turn % 2];
+    const def = fighters[(turn + 1) % 2];
+    const dodged = rng() < (def.stats.dodge ?? 0);
+    const crit = !dodged && rng() < atk.stats.critChance;
+    const variance = 0.8 + rng() * 0.45;
+    const damage = dodged ? 0
+      : Math.max(1, Math.round((atk.stats.atk * variance - def.stats.def * 0.6) * (crit ? 1.8 : 1)));
+    def.hpLeft = Math.max(0, def.hpLeft - damage);
+    log.push({
+      turn: turn + 1,
+      attacker: atk.login,
+      defender: def.login,
+      move: dodged ? "Esquiva" : MOVES[Math.floor(rng() * MOVES.length)],
+      damage,
+      crit,
+      dodged,
+      defenderHpLeft: def.hpLeft,
+    });
+    turn++;
+  }
+  const winner = fighters[0].hpLeft > 0 ? fighters[0] : fighters[1];
+  const loser = winner === fighters[0] ? fighters[1] : fighters[0];
+  return {
+    winner: winner.login,
+    loser: loser.login,
+    challengerWon: winner.login === challenger.login,
+    turns: turn,
+    ownerHpLeft: fighters[1].hpLeft,
+    challengerHpLeft: fighters[0].hpLeft,
+    log,
+  };
+}
+
+/** Chave da semana ISO (segunda a domingo, UTC) para seed e cooldown. */
+export function weekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+/** Janela dos últimos 7 dias corridos para a consulta de atividade. */
+export function last7Days(now = new Date()) {
+  const to = now;
+  const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  return { from: from.toISOString(), to: to.toISOString() };
+}

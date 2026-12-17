@@ -1,0 +1,258 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  CLASSES, CHAMPION_CLASS, powerFromActivity, challengerEffectivePower,
+  statsFromCommits, statsForChampion, statsForChallenger,
+  normalizeClass, classFromIssueBody, simulateBattle, weekKey,
+} from "../src/battle.mjs";
+import { applyBattle, battleComment } from "../src/cli.mjs";
+import { renderSvg } from "../src/render.mjs";
+
+const freshState = () => ({
+  owner: { login: "tarcisoferreiradev", stats: null },
+  updatedAt: null, battles: 0, lastBattle: null, lastBattleByUser: {}, ranking: [],
+});
+
+test("poder soma commits + 4×PRs + 3×issues fechadas", () => {
+  assert.equal(powerFromActivity({ commits: 10, prs: 2, issuesClosed: 3 }).power, 10 + 8 + 9);
+  assert.equal(powerFromActivity({}).power, 0);
+  assert.equal(powerFromActivity({ commits: -5, prs: "x" }).power, 0);
+});
+
+test("classes têm cores presetadas distintas e perfis próprios", () => {
+  const colors = Object.values(CLASSES).map((c) => c.color);
+  assert.equal(new Set(colors).size, 4);
+  const champ = { commits: 50, prs: 5, issuesClosed: 2 };
+  const act = { commits: 50, prs: 5, issuesClosed: 2 };
+  const cav = statsForChallenger(act, champ, "cavaleiro");
+  const ber = statsForChallenger(act, champ, "berserker");
+  const mag = statsForChallenger(act, champ, "mago");
+  const arq = statsForChallenger(act, champ, "arqueiro");
+  assert.equal(cav.color, CLASSES.cavaleiro.color);
+  assert.ok(cav.hp > ber.hp && cav.def > ber.def);
+  assert.ok(ber.atk > cav.atk);
+  assert.ok(mag.critChance > cav.critChance);
+  assert.ok(arq.dodge > cav.dodge);
+});
+
+test("classe vem do dropdown da Issue; inválida cai para Cavaleiro", () => {
+  assert.equal(classFromIssueBody("### Sua classe\n\nMago (gelo ciano, mais crítico)").id, "mago");
+  assert.equal(classFromIssueBody("Berserker (vermelho)").id, "berserker");
+  assert.equal(classFromIssueBody("sem classe aqui").id, "cavaleiro");
+  assert.equal(normalizeClass("Arqueiro").id, "arqueiro");
+  assert.equal(normalizeClass("guardiao-midnight").id, "cavaleiro"); // exclusivo não é escolhível
+});
+
+test("teto suave limita o poder efetivo do desafiante", () => {
+  assert.equal(challengerEffectivePower(10000, 0), 15);
+  assert.equal(challengerEffectivePower(10000, 100), 125);
+  assert.equal(challengerEffectivePower(50, 100), 50);
+});
+
+test("GARANTIA: campeão mais forte em HP/ATK/DEF/crítico/esquiva mesmo com desafiante gigante", () => {
+  // Varredura: campeão de 0 a 2000 de poder, desafiante sempre muito acima.
+  for (const champPower of [0, 1, 5, 10, 20, 31, 42, 50, 75, 100, 150, 300, 500, 1000, 2000]) {
+    const champAct = { commits: champPower };
+    const champ = statsForChampion(champAct);
+    for (const cls of Object.keys(CLASSES)) {
+      const chal = statsForChallenger(
+        { commits: champPower * 10 + 5000, prs: 500, issuesClosed: 500 }, champAct, cls);
+      assert.ok(champ.hp > chal.hp, `HP ${cls} champ=${champPower}`);
+      assert.ok(champ.atk > chal.atk, `ATK ${cls} champ=${champPower}`);
+      assert.ok(champ.def > chal.def, `DEF ${cls} champ=${champPower}`);
+      assert.ok(champ.critChance >= chal.critChance, `CRIT ${cls} champ=${champPower}`);
+      assert.ok(champ.dodge > chal.dodge, `DODGE ${cls} champ=${champPower}`);
+      assert.equal(chal.capped, true);
+    }
+  }
+  assert.equal(statsForChampion({}).className, CHAMPION_CLASS.name);
+});
+
+test("campeão não é invencível absoluto: zebra é possível, mas rara", () => {
+  // Mesmo com stats superiores, crítico/esquiva/variância permitem vitória
+  // do desafiante em alguma seed; na maioria das seeds o campeão vence.
+  let challengerWins = 0;
+  const N = 200;
+  for (let i = 0; i < N; i++) {
+    const owner = { login: "tarcisoferreiradev", stats: statsForChampion({ commits: 20, prs: 2, issuesClosed: 1 }) };
+    const challenger = {
+      login: `visitante${i}`,
+      stats: statsForChallenger({ commits: 500, prs: 50, issuesClosed: 50 }, { commits: 20, prs: 2, issuesClosed: 1 }, "berserker"),
+    };
+    const r = simulateBattle({ owner, challenger, weekKey: "2026-W51" });
+    if (r.challengerWon) challengerWins++;
+  }
+  assert.ok(challengerWins > 0, "zebra deve ser possível");
+  assert.ok(challengerWins < N / 2, `campeão deve vencer a maioria (desafiante venceu ${challengerWins}/${N})`);
+});
+
+test("stats crescem com commits e zero é jogável (compatibilidade)", () => {
+  const zero = statsFromCommits(0), many = statsFromCommits(100);
+  assert.equal(zero.hp, 100);
+  assert.ok(many.hp > zero.hp && many.atk > zero.atk && many.level > zero.level);
+});
+
+test("batalha é determinística para a mesma semana, atividade e classe", () => {
+  const mk = () => simulateBattle({
+    owner: { login: "tarcisoferreiradev", stats: statsForChampion({ commits: 42, prs: 6, issuesClosed: 3 }) },
+    challenger: { login: "visitante", stats: statsForChallenger({ commits: 57, prs: 4, issuesClosed: 2 }, { commits: 42, prs: 6, issuesClosed: 3 }, "mago") },
+    weekKey: "2026-W51",
+  });
+  assert.deepEqual(mk(), mk());
+});
+
+test("alguém sempre vence e o perdedor termina com 0 HP", () => {
+  const r = simulateBattle({
+    owner: { login: "tarcisoferreiradev", stats: statsForChampion({ commits: 5 }) },
+    challenger: { login: "visitante", stats: statsForChallenger({ commits: 200 }, { commits: 5 }, "arqueiro") },
+    weekKey: weekKey(new Date("2026-12-17T12:00:00Z")),
+  });
+  assert.ok(r.turns > 0 && r.turns <= 60);
+  assert.ok(r.ownerHpLeft === 0 || r.challengerHpLeft === 0);
+  assert.equal(r.challengerWon, r.winner === "visitante");
+});
+
+test("applyBattle registra cooldown, classe, última batalha e ranking só de vencedores", () => {
+  const state = freshState();
+  const now = new Date("2026-12-17T12:00:00Z");
+  const r1 = applyBattle(state, {
+    challengerLogin: "visitante",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    challengerClass: "mago", now,
+  });
+  assert.equal(state.lastBattle.challenger.stats.className, "Mago");
+  assert.equal(state.lastBattle.challenger.stats.color, CLASSES.mago.color);
+  assert.equal(state.owner.stats.className, "Guardião Midnight");
+  assert.equal(state.lastBattleByUser["visitante"], "2026-12-17");
+  assert.equal(state.battles, 1);
+  if (r1.challengerWon) assert.equal(state.ranking[0].login, "visitante");
+  else assert.equal(state.ranking.length, 0);
+});
+
+test("comentário da Issue traz as três atividades, classes e vencedor", () => {
+  const state = freshState();
+  const args = {
+    challengerLogin: "visitante",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 500, prs: 20, issuesClosed: 10 },
+    challengerClass: "berserker",
+  };
+  const result = applyBattle(state, { ...args, now: new Date("2026-12-17T12:00:00Z") });
+  const md = battleComment({ ...args, result });
+  assert.match(md, /Resultado da Batalha de Commits/);
+  assert.match(md, /Guardião Midnight/);
+  assert.match(md, /Berserker/);
+  assert.match(md, /Issues fechadas/);
+  assert.match(md, /efetivo/); // teto suave explicado quando aplicado
+  assert.match(md, /Vencedor: @/);
+});
+
+test("SVG usa cor presetada da classe e não inventa dados no inicial", () => {
+  const initial = renderSvg(freshState());
+  assert.match(initial, /aguardando primeira atualização/);
+  assert.match(initial, /Ninguém venceu ainda/);
+  const state = freshState();
+  applyBattle(state, {
+    challengerLogin: "exemplo",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    challengerClass: "arqueiro", now: new Date("2026-12-17T12:00:00Z"),
+  });
+  const mock = renderSvg(state, { mock: true });
+  assert.match(mock, /MOCK/);
+  assert.match(mock, /@exemplo/);
+  assert.match(mock, /Arqueiro/);
+  assert.ok(mock.includes(CLASSES.arqueiro.color));
+  assert.match(mock, /Guardião Midnight/);
+  assert.match(mock, /RANKING DE VENCEDORES/);
+});
+
+test("SVG embute personagens Blender em base64, anima e respeita reduced-motion", () => {
+  const state = freshState();
+  applyBattle(state, {
+    challengerLogin: "visitante",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    challengerClass: "mago", now: new Date("2026-12-17T12:00:00Z"),
+  });
+  const svg = renderSvg(state, { mock: true });
+  assert.ok((svg.match(/data:image\/png;base64/g) ?? []).length >= 2); // 2 personagens (+ arena, se o render existir)
+  // Cenário arena Midnight Purple atrás dos lutadores.
+  assert.match(svg, /class="arena-bg arena-(vector|render)"/);
+  assert.ok(svg.indexOf("arena-bg") < svg.indexOf("char champion"), "arena fica atrás dos personagens");
+  if (svg.includes("arena-render")) {
+    // PNG da arena deslocado para a direita: centro do portal/chão ~x=387.
+    assert.match(svg, /class="arena-render-image"[^>]* x="95" y="0" width="900" height="420"/);
+  }
+  if (svg.includes("arena-vector")) {
+    assert.match(svg, /class="arena-centered" transform="translate\(110,0\)"/);
+    assert.match(svg, /class="arena-portal"/);
+    assert.match(svg, /class="arena-pillar"/);
+    assert.match(svg, /class="arena-floor"/);
+    assert.match(svg, /class="arena-crystals"/);
+  }
+  assert.match(svg, /#22d3ee/); // Mago gelo ciano
+  assert.match(svg, /@keyframes bob/);
+  assert.match(svg, /prefers-reduced-motion: reduce/);
+  // Luta em turnos simples em loop de 7,2s, sem exageros.
+  for (const kf of ["championTurn", "challengerTurn", "projChamp", "projChal",
+    "damageChal", "damageChamp", "hpBarChal", "hpBarChamp", "turnChamp", "turnChal",
+    "vsPulse"]) {
+    assert.match(svg, new RegExp(`@keyframes ${kf}`), kf);
+  }
+  assert.match(svg, /class="char champion fighting"/);
+  assert.match(svg, /class="char challenger fighting"/);
+  assert.match(svg, /class="projectile proj-champ"/);
+  assert.match(svg, /class="projectile proj-chal"/);
+  assert.match(svg, /TURNO DO CAMPEÃO/);
+  assert.match(svg, /TURNO DO DESAFIANTE/);
+  assert.doesNotMatch(svg, /IMPACTO!|BLOQUEADO!/);
+  // Sem círculos/orbes/anéis decorativos em volta dos personagens.
+  assert.doesNotMatch(svg, /class="magic"|class="particle|class="orb|class="aura|class="charge|hit-flash|bg-energy|bg-glow|orbPulse|auraPulse|floatUp/);
+  assert.doesNotMatch(svg, /bg-line|class="slash"|slashCut|bgFlow/);
+  // Dano do campeão sobe sobre o desafiante e é maior que o dano de volta;
+  // HP exibido desce exatamente o dano em cada turno.
+  const dmg = [...svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)];
+  assert.equal(dmg.length, 2);
+  const [chalHit, champHit] = dmg.map((m) => Number(m[2]));
+  assert.ok(chalHit > champHit, `campeão ${chalHit} deve bater mais que desafiante ${champHit}`);
+  const hps = [...svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(hps.length, 4); // antes/depois de cada lado
+  assert.equal(hps[0][0] - hps[1][0], champHit); // HP do campeão desce o dano menor
+  assert.equal(hps[2][0] - hps[3][0], chalHit); // HP do desafiante desce o dano maior
+});
+
+test("dano e HP do turno vêm dos stats de cada usuário", () => {
+  const render = (ownerActivity, challengerActivity) => {
+    const state = freshState();
+    applyBattle(state, {
+      challengerLogin: "visitante", ownerActivity, challengerActivity,
+      challengerClass: "mago", now: new Date("2026-12-17T12:00:00Z"),
+    });
+    return { state, svg: renderSvg(state, { mock: true }) };
+  };
+  const a = render({ commits: 42, prs: 6, issuesClosed: 3 },
+                   { commits: 57, prs: 4, issuesClosed: 2 });
+  const o = a.state.owner.stats, c = a.state.lastBattle.challenger.stats;
+  const dmg = [...a.svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)]
+    .map((m) => Number(m[2]));
+  // Dano exibido = ATK do atacante - 0,6×DEF do defensor (stats reais);
+  // o do desafiante é limitado a 60% do dano do campeão.
+  const champRaw = Math.max(2, Math.round(o.atk - c.def * 0.6));
+  const chalRaw = Math.min(
+    Math.max(1, Math.round(c.atk - o.def * 0.6)),
+    Math.max(1, Math.floor(champRaw * 0.6)));
+  assert.deepEqual(dmg, [champRaw, chalRaw]);
+  // HP máximo exibido é o HP dos stats de cada um.
+  const hps = [...a.svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(hps[0][1], o.hp);
+  assert.equal(hps[2][1], c.hp);
+  // Mais atividade na semana = stats maiores = dano/HP diferentes no card.
+  const b = render({ commits: 300, prs: 40, issuesClosed: 20 },
+                   { commits: 400, prs: 50, issuesClosed: 30 });
+  const dmgB = [...b.svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)]
+    .map((m) => Number(m[2]));
+  assert.ok(dmgB[0] > dmg[0], `dano deve crescer com os stats (${dmg[0]} -> ${dmgB[0]})`);
+  assert.ok(b.state.owner.stats.hp > o.hp);
+});

@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+// CLI da Batalha de Commits.
+//   node src/cli.mjs update                      -> atualiza stats do campeão + SVG
+//   node src/cli.mjs battle <login> [classe]     -> batalha contra o desafiante
+//   node src/cli.mjs mock                        -> gera assets/batalha-mock.svg (dados fictícios rotulados)
+// A classe também pode vir do corpo da Issue (env ISSUE_BODY, dropdown do
+// template) — o workflow passa o corpo por env, nunca interpolado no shell.
+// Saída da batalha: markdown em stdout (para comentário na Issue) e
+// arquivos data/state.json + assets/batalha.svg atualizados.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  OWNER, statsForChampion, statsForChallenger, classFromIssueBody,
+  simulateBattle, weekKey, last7Days,
+} from "./battle.mjs";
+import { fetchWeeklyActivity } from "./github.mjs";
+import { renderSvg } from "./render.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const STATE_PATH = join(ROOT, "data", "state.json");
+const SVG_PATH = join(ROOT, "assets", "batalha.svg");
+
+export function loadState() {
+  return JSON.parse(readFileSync(STATE_PATH, "utf8"));
+}
+export function saveState(state) {
+  mkdirSync(dirname(STATE_PATH), { recursive: true });
+  mkdirSync(dirname(SVG_PATH), { recursive: true });
+  writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + "\n");
+  writeFileSync(SVG_PATH, renderSvg(state));
+}
+
+const asActivity = (v) => (typeof v === "number" ? { commits: v } : (v ?? {}));
+
+/**
+ * Aplica o resultado de uma batalha ao estado (puro, testável).
+ * ownerActivity/challengerActivity: { commits, prs, issuesClosed }.
+ * Aceita ownerCommits/challengerCommits (número) por compatibilidade.
+ */
+export function applyBattle(state, {
+  challengerLogin, ownerActivity, challengerActivity,
+  ownerCommits, challengerCommits, challengerClass, now = new Date(),
+}) {
+  const oAct = asActivity(ownerActivity ?? ownerCommits);
+  const cAct = asActivity(challengerActivity ?? challengerCommits);
+  const owner = { login: OWNER, stats: statsForChampion(oAct) };
+  const challenger = { login: challengerLogin, stats: statsForChallenger(cAct, oAct, challengerClass) };
+  const result = simulateBattle({ owner, challenger, weekKey: weekKey(now) });
+  const date = now.toISOString().slice(0, 10);
+  state.owner = { login: OWNER, stats: owner.stats };
+  state.updatedAt = now.toISOString();
+  state.lastBattle = {
+    date, challenger, challengerWon: result.challengerWon, turns: result.turns,
+    ownerHpLeft: result.ownerHpLeft, challengerHpLeft: result.challengerHpLeft,
+    winner: result.winner,
+  };
+  state.battles = (state.battles ?? 0) + 1;
+  state.lastBattleByUser = { ...(state.lastBattleByUser ?? {}), [challengerLogin.toLowerCase()]: date };
+  if (result.challengerWon) {
+    const ranking = state.ranking ?? [];
+    const entry = ranking.find((r) => r.login.toLowerCase() === challengerLogin.toLowerCase());
+    if (entry) { entry.wins += 1; entry.lastWin = date; entry.className = challenger.stats.className; }
+    else ranking.push({ login: challengerLogin, wins: 1, lastWin: date, className: challenger.stats.className });
+    ranking.sort((a, b) => b.wins - a.wins || a.lastWin.localeCompare(b.lastWin));
+    state.ranking = ranking.slice(0, 20);
+  }
+  return result;
+}
+
+export function battleComment({ challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result }) {
+  const oAct = asActivity(ownerActivity ?? ownerCommits);
+  const cAct = asActivity(challengerActivity ?? challengerCommits);
+  const o = statsForChampion(oAct);
+  const c = statsForChallenger(cAct, oAct, challengerClass);
+  const lines = result.log.slice(-8).map((l) =>
+    l.dodged
+      ? `- Turno ${l.turn}: @${l.defender} **esquiva** do golpe de @${l.attacker}`
+      : `- Turno ${l.turn}: @${l.attacker} usa **${l.move}**${l.crit ? " (CRÍTICO!)" : ""} — ${l.damage} de dano, @${l.defender} fica com ${l.defenderHpLeft} HP`);
+  return [
+    `## ⚔️ Resultado da Batalha de Commits`,
+    ``,
+    `Poder da semana = commits + 4×PRs + 3×issues fechadas. O campeão luta com o **Guardião Midnight**, personagem exclusivo com bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
+    ``,
+    `| Lutador | Classe | Commits | PRs | Issues fechadas | Poder | Nível | HP | ATK |`,
+    `|---|---|---|---|---|---|---|---|---|`,
+    `| @${OWNER} (campeão) | ${o.className} | ${o.commits} | ${o.prs} | ${o.issuesClosed} | ${o.rawPower} | ${o.level} | ${result.ownerHpLeft}/${o.hp} | ${o.atk} |`,
+    `| @${challengerLogin} (desafiante) | ${c.className} | ${c.commits} | ${c.prs} | ${c.issuesClosed} | ${c.rawPower}${c.capped ? ` (efetivo ${c.effectivePower})` : ""} | ${c.level} | ${result.challengerHpLeft}/${c.hp} | ${c.atk} |`,
+    ``,
+    `**Vencedor: @${result.winner}** em ${result.turns} turnos.`,
+    result.challengerWon
+      ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
+      : `O Guardião Midnight defendeu a vitrine. Tente de novo amanhã, com outra classe ou mais atividade na semana.`,
+    ``,
+    `<details><summary>Últimos turnos</summary>`,
+    ``, ...lines, ``, `</details>`,
+  ].join("\n");
+}
+
+async function main() {
+  const [cmd, arg, classArg] = process.argv.slice(2);
+  const state = loadState();
+  const window = last7Days();
+
+  if (cmd === "mock") {
+    const mockState = JSON.parse(JSON.stringify(state));
+    applyBattle(mockState, {
+      challengerLogin: "desafiante-exemplo",
+      ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+      challengerActivity: { commits: 120, prs: 10, issuesClosed: 5 },
+      challengerClass: "mago",
+    });
+    writeFileSync(join(ROOT, "assets", "batalha-mock.svg"), renderSvg(mockState, { mock: true }));
+    console.log("assets/batalha-mock.svg gerado (dados fictícios, rotulado MOCK).");
+    return;
+  }
+  if (cmd === "update") {
+    const act = await fetchWeeklyActivity(OWNER, window);
+    state.owner = { login: OWNER, stats: statsForChampion(act) };
+    state.updatedAt = new Date().toISOString();
+    state.statsSource = act.source;
+    saveState(state);
+    console.log(`Campeão atualizado: ${act.commits} commits, ${act.prs} PRs, ${act.issuesClosed} issues fechadas (${act.source}).`);
+    return;
+  }
+  if (cmd === "battle") {
+    const login = String(arg ?? "").replace(/^@/, "");
+    if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(login)) throw new Error(`Login inválido: ${arg}`);
+    if (login.toLowerCase() === OWNER) throw new Error("O campeão não pode desafiar a si mesmo.");
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.lastBattleByUser?.[login.toLowerCase()] === today) {
+      console.log(`@${login} já batalhou hoje. Volte amanhã para uma nova luta. ⚔️`);
+      process.exitCode = 3; // sinal para o workflow só comentar e fechar
+      return;
+    }
+    // Classe: argumento explícito ou dropdown da Issue (env ISSUE_BODY).
+    const challengerClass = classArg ?? classFromIssueBody(process.env.ISSUE_BODY).id;
+    const [ownerAct, chalAct] = await Promise.all([
+      fetchWeeklyActivity(OWNER, window),
+      fetchWeeklyActivity(login, window),
+    ]);
+    const result = applyBattle(state, {
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass,
+    });
+    state.statsSource = ownerAct.source;
+    saveState(state);
+    console.log(battleComment({
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result,
+    }));
+    return;
+  }
+  console.error("Uso: node src/cli.mjs update | battle <login> [classe] | mock");
+  process.exitCode = 1;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => { console.error(e.message); process.exitCode = 1; });
+}

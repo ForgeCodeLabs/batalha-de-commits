@@ -1,0 +1,12 @@
+{
+  "battles": 0,
+  "lastBattle": null,
+  "lastBattleByUser": {},
+  "owner": {
+    "login": "tarcisoferreiradev",
+    "stats": null
+  },
+  "ranking": [],
+  "statsSource": null,
+  "updatedAt": null
+}

@@ -1,0 +1,128 @@
+# ⚔️ Batalha de Commits
+
+Mini-RPG assíncrono (PvP com visitantes) para a vitrine do GitHub de
+[@tarcisoferreiradev](https://github.com/tarcisoferreiradev), hospedado na
+organização open source [ForgeCodeLabs](https://github.com/ForgeCodeLabs).
+
+Quem visita o perfil vê o **Guardião Midnight**, personagem exclusivo do
+campeão, cujo poder vem da atividade dos últimos 7 dias, e pode clicar em
+**“Desafiar com meu GitHub”**. O clique abre uma Issue neste repositório onde
+o visitante escolhe a classe dele; um GitHub Action consulta a atividade do
+visitante, simula a batalha turno a turno, comenta o resultado na Issue,
+fecha a Issue e atualiza o SVG da vitrine — incluindo o **ranking de
+visitantes que já derrotaram o campeão**.
+
+![Batalha de Commits](assets/batalha.svg)
+
+<p align="center">
+  <a href="https://github.com/ForgeCodeLabs/batalha-de-commits/issues/new?template=desafio.yml">
+    <img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_Desafiar_com_meu_GitHub-7c3aed?style=for-the-badge" alt="Desafiar com meu GitHub">
+  </a>
+</p>
+
+## Como funciona
+
+1. O botão da vitrine abre uma Issue com o template `desafio.yml`
+   (título começando com `[BATALHA]`).
+2. O workflow `.github/workflows/batalha.yml` dispara na abertura da Issue.
+   O desafiante é o **autor da Issue** — ninguém batalha fingindo ser outra
+   pessoa digitando um `@` no texto.
+3. O visitante escolhe a classe no dropdown da Issue. A cor é presetada por
+   classe: **Cavaleiro azul** (mais HP/defesa), **Mago gelo ciano** (mais
+   crítico), **Arqueiro verde** (mais esquiva), **Berserker vermelho** (mais
+   ataque, menos defesa). O campeão luta sempre com o **Guardião Midnight**
+   (Midnight Purple + dourado), personagem exclusivo que ninguém mais escolhe.
+4. `src/cli.mjs battle <login>` consulta a atividade dos últimos 7 dias dos
+   dois lutadores: commits e PRs via GraphQL `contributionsCollection`,
+   issues fechadas via GraphQL `search`; sem token, fallback para eventos
+   públicos (`PushEvent`, `PullRequestEvent`, `IssuesEvent`).
+5. A batalha é simulada com RNG determinístico semeado pela semana, pelos
+   logins, pelo poder e pela classe: a mesma luta sempre tem o mesmo resultado.
+6. O Action commita `data/state.json` + `assets/batalha.svg`, comenta o
+   resultado na Issue e a fecha. Vencedores entram no ranking do SVG.
+7. Um cron diário atualiza os stats do campeão mesmo sem batalhas.
+
+Regras: uma batalha por pessoa por dia (cooldown em `data/state.json`); o
+campeão não pode desafiar a si mesmo.
+
+## Poder e stats
+
+O poder da semana soma **três atividades**, não só commits:
+
+```
+poder = commits + 4×PRs + 3×issues fechadas
+```
+
+| Stat base | Fórmula (p = poder efetivo) |
+|---|---|
+| Nível | `1 + ⌊√p⌋` |
+| HP | `100 + p × 4` |
+| ATK | `12 + round(√p × 6)` |
+| DEF | `4 + round(√p × 2)` |
+| Crítico | `min(35%, 8% + p × 0,2%)`, dano ×1,8 |
+
+O desafiante aplica o perfil da classe sobre a base. O campeão aplica o
+**bônus do Guardião Midnight**: HP ×1,35 + 80 (mín. 300), ATK ×1,35 + 12
+(mín. 50), DEF ×1,35 + 5 (mín. 20), crítico +15 p.p. (mín. 27%, máx. 45%),
+esquiva 12% e +5 níveis.
+
+### Garantia do campeão
+
+O poder efetivo do desafiante tem **teto suave**: nunca passa de
+`1,1× o poder do campeão + 15`. Teto + bônus garantem o campeão com HP, ATK,
+DEF, crítico e esquiva maiores que qualquer classe desafiante, **mesmo se o
+desafiante tiver muito mais commits, PRs e issues na semana** (provado por
+varredura em `test/battle.test.mjs`, poder do campeão de 0 a 2000).
+
+Não é invencível absoluto: o desafiante ataca primeiro e crítico, esquiva e
+variância de dano ainda permitem uma zebra rara (medido em simulação:
+Berserker gigante vence ~2–5% das lutas; as outras classes, menos). É essa
+zebra que mantém o ranking de vencedores possível.
+
+Golpes têm nomes como *Force Push*, *Deploy de Sexta* e *Code Review Fatal*.
+
+## Rodando localmente
+
+Sem dependências, só Node ≥ 20:
+
+```bash
+npm test                 # testes da lógica, estado, comentário e SVG
+node src/cli.mjs mock    # gera assets/batalha-mock.svg (dados fictícios rotulados)
+GITHUB_TOKEN=... node src/cli.mjs update          # stats reais do campeão
+GITHUB_TOKEN=... node src/cli.mjs battle <login>  # batalha real (grava estado)
+```
+
+## Cenário 3D (Blender)
+
+Os personagens vêm de `blender/personagens.py` e a arena Midnight Purple
+(portal, pilares, chão circular e cristais) de `blender/cenario.py`.
+Rodando o script no Blender, ele gera `blender/renders/cenario-arena.png`
+(1800×840); copiando esse arquivo para `assets/cenario-arena.png`, o
+`src/render.mjs` o usa como fundo atrás dos lutadores. Sem o arquivo, a
+mesma arena é desenhada em vetor no próprio SVG. O dano e o HP exibidos
+na animação de turnos vêm dos stats reais de cada usuário
+(ATK do atacante − 0,6×DEF do defensor; HP máximo dos stats).
+
+## Snippet para o README do perfil
+
+```html
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/batalha.svg" width="900" alt="Batalha de Commits">
+</p>
+<p align="center">
+  <a href="https://github.com/ForgeCodeLabs/batalha-de-commits/issues/new?template=desafio.yml">
+    <img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_Desafiar_com_meu_GitHub-7c3aed?style=for-the-badge" alt="Desafiar com meu GitHub">
+  </a>
+</p>
+```
+
+## GitHub App e Developer Program
+
+Este projeto é a integração com a API do GitHub registrada como **GitHub App
+da ForgeCodeLabs**, e o cadastro pessoal no **GitHub Developer Program** é o
+que libera o highlight **Developer Program Member** no perfil. Passo a passo
+em [docs/developer-program.md](docs/developer-program.md).
+
+## Licença
+
+MIT.
