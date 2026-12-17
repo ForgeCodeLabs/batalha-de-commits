@@ -5,13 +5,20 @@ import {
   statsFromCommits, statsForChampion, statsForChallenger,
   normalizeClass, classFromIssueBody, simulateBattle, weekKey,
 } from "../src/battle.mjs";
-import { applyBattle, battleComment } from "../src/cli.mjs";
+import { applyBattle, battleComment, selfChallengeRefusal } from "../src/cli.mjs";
 import { renderSvg } from "../src/render.mjs";
 import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
 
 const freshState = () => ({
   owner: { login: "tarcisoferreiradev", stats: null },
   updatedAt: null, battles: 0, lastBattle: null, lastBattleByUser: {}, ranking: [],
+});
+
+test("auto-desafio é recusa clara, sem exceção (Issue #3)", () => {
+  const refusal = selfChallengeRefusal("tarcisoferreiradev", "TarcisoFerreiraDev");
+  assert.match(refusal, /Desafio recusado/);
+  assert.match(refusal, /não pode desafiar a si mesmo/);
+  assert.equal(selfChallengeRefusal("tarcisoferreiradev", "outra-pessoa"), null);
 });
 
 test("poder soma commits + 4×PRs + 3×issues fechadas", () => {
