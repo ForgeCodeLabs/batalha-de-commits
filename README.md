@@ -5,7 +5,7 @@ Mini-RPG assíncrono (PvP com visitantes) para a vitrine do GitHub de
 organização open source [ForgeCodeLabs](https://github.com/ForgeCodeLabs).
 
 Quem visita o perfil vê o **Guardião Midnight**, personagem exclusivo do
-campeão, cujo poder vem de todo o histórico da conta, desde a criação, e pode clicar em
+campeão, cujo poder vem de todo o histórico PÚBLICO da conta, desde a criação, e pode clicar em
 **“Desafiar com meu GitHub”**. O clique abre uma Issue neste repositório onde
 o visitante escolhe a classe dele; um GitHub Action consulta a atividade do
 visitante, simula a batalha turno a turno, comenta o resultado na Issue,
@@ -53,7 +53,7 @@ campeão não pode desafiar a si mesmo.
 
 ## Poder e stats
 
-O poder do histórico inteiro soma **três atividades**, não só commits:
+O poder do histórico público inteiro soma **três atividades**, não só commits:
 
 ```
 poder = commits + 4×PRs + 3×issues fechadas
@@ -93,9 +93,11 @@ essa zebra que mantém o ranking de vencedores possível.
 
 Golpes têm nomes como *Force Push*, *Deploy de Sexta* e *Code Review Fatal*.
 
-### Limites: o que pode não entrar nos stats
+### Limites
 
-“Histórico inteiro” significa todo o histórico **que a API do GitHub expõe
+> **Só histórico público, igual para todos:** commits/PRs/issues públicos de todos os anos, com o `GITHUB_TOKEN` do workflow e **sem token pessoal**. Contribuições privadas/restritas (que o gráfico do perfil pode mostrar, ex.: 1.335) **não contam** — por isso o robô pode mostrar um número menor (ex.: 255 commits públicos). É o limite justo: ninguém ganha poder por atividade que os outros não veem.: o que pode não entrar nos stats
+
+“histórico público inteiro” significa todo o histórico **que a API do GitHub expõe
 para este robô**, desde a criação da conta — não é uma auditoria de tudo que
 a pessoa já fez. O workflow usa o `GITHUB_TOKEN` do repositório da Batalha,
 que é um token do repositório, não um token pessoal do campeão nem do
