@@ -7,7 +7,7 @@
 // template) — o workflow passa o corpo por env, nunca interpolado no shell.
 // Saída da batalha: markdown em stdout (para comentário na Issue) e
 // arquivos data/state.json + assets/batalha.svg atualizados.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -30,11 +30,26 @@ export function selfChallengeRefusal(championLogin, challengerLogin) {
 export function loadState() {
   return JSON.parse(readFileSync(STATE_PATH, "utf8"));
 }
-export function saveState(state) {
+export function battleSvgPath(issueNumber) {
+  const n = Number(issueNumber);
+  return Number.isInteger(n) && n > 0 ? `assets/batalhas/issue-${n}.svg` : "assets/batalha.svg";
+}
+
+export function saveState(state, { forceIssueSvg = false } = {}) {
   mkdirSync(dirname(STATE_PATH), { recursive: true });
   mkdirSync(dirname(SVG_PATH), { recursive: true });
   writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + "\n");
-  writeFileSync(SVG_PATH, renderSvg(state));
+  const svg = renderSvg(state);
+  writeFileSync(SVG_PATH, svg); // vitrine: sempre a última batalha
+  const issueNumber = state.lastBattle?.issueNumber;
+  if (issueNumber) {
+    const issueSvgPath = join(ROOT, battleSvgPath(issueNumber));
+    // Arquivo único da Issue: update nunca sobrescreve (imutável p/ o comentário).
+    if (forceIssueSvg || !existsSync(issueSvgPath)) {
+      mkdirSync(dirname(issueSvgPath), { recursive: true });
+      writeFileSync(issueSvgPath, svg);
+    }
+  }
 }
 
 const asActivity = (v) => (typeof v === "number" ? { commits: v } : (v ?? {}));
@@ -46,7 +61,7 @@ const asActivity = (v) => (typeof v === "number" ? { commits: v } : (v ?? {}));
  */
 export function applyBattle(state, {
   challengerLogin, ownerActivity, challengerActivity,
-  ownerCommits, challengerCommits, challengerClass, now = new Date(),
+  ownerCommits, challengerCommits, challengerClass, issueNumber = null, now = new Date(),
   config = loadConfig(),
 }) {
   const cfg = config.character ? config : resolveConfig(config);
@@ -59,7 +74,7 @@ export function applyBattle(state, {
   state.owner = { login: cfg.championLogin, stats: owner.stats };
   state.updatedAt = now.toISOString();
   state.lastBattle = {
-    date, challenger, challengerWon: result.challengerWon, turns: result.turns,
+    date, issueNumber, log: result.log, challenger, challengerWon: result.challengerWon, turns: result.turns,
     ownerHpLeft: result.ownerHpLeft, challengerHpLeft: result.challengerHpLeft,
     winner: result.winner,
   };
@@ -76,7 +91,7 @@ export function applyBattle(state, {
   return result;
 }
 
-export function battleComment({ challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result, config = loadConfig() }) {
+export function battleComment({ issueNumber = null, challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result, config = loadConfig() }) {
   const cfg = config.character ? config : resolveConfig(config);
   const oAct = asActivity(ownerActivity ?? ownerCommits);
   const cAct = asActivity(challengerActivity ?? challengerCommits);
@@ -86,7 +101,7 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
     l.dodged
       ? `- Turno ${l.turn}: @${l.defender} **esquiva** do golpe de @${l.attacker}`
       : `- Turno ${l.turn}: @${l.attacker} usa **${l.move}**${l.crit ? " (CRÍTICO!)" : ""} — ${l.damage} de dano, @${l.defender} fica com ${l.defenderHpLeft} HP`);
-  const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/assets/batalha.svg`;
+  const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/${battleSvgPath(issueNumber)}`;
   const profileUrl = `https://github.com/${cfg.championLogin}#-batalha-de-commits`;
   return [
     `## ⚔️ A luta`,
@@ -191,11 +206,12 @@ async function main() {
       fetchLifetimeActivity(OWNER),
       fetchLifetimeActivity(login),
     ]);
+    const issueNumber = Number(process.env.ISSUE_NUMBER) || null;
     const result = applyBattle(state, {
-      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, config,
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, config, issueNumber,
     });
     state.statsSource = ownerAct.source;
-    saveState(state);
+    saveState(state, { forceIssueSvg: true });
     console.log(battleComment({
       challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result, config,
     }));
