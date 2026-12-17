@@ -133,6 +133,11 @@ de @tarcisoferreiradev e não pode ser usado por mais ninguém (ver Licença).
    (grava o `config.json`, zera estado/ranking e regenera o SVG).
 3. Remova da sua cópia a arte do campeão exclusivo:
    `assets/personagens/campeao.png` e `assets/personagens/campeao-svg.png`.
+   No formulário `.github/ISSUE_TEMPLATE/desafio.yml`, troque o campeão e as
+   URLs `ForgeCodeLabs/batalha-de-commits` pelos do seu repositório; o
+   formulário do GitHub é estático e não lê `config.json`. O workflow lê o
+   `championLogin` do `config.json` para renomear cada Issue de desafio para
+   `⚔️ @desafiante desafiou @campeão`.
 4. Em **Settings → Actions → General**, permita Actions e dê permissão de
    escrita ao `GITHUB_TOKEN` (Workflow permissions: Read and write).
 5. Rode o workflow **Batalha de Commits** uma vez em **Actions → Run
