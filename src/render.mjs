@@ -95,8 +95,6 @@ function combatEffects(chalColor, champDamage, chalDamage) {
     <text class="damage damage-chal" x="430" y="158" text-anchor="middle" font-size="30" font-weight="900" fill="#fda4af" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${champDamage}</text>
     <g class="projectile proj-chal" opacity="0"><circle r="10" fill="${chalColor}" opacity=".55"/><circle r="6" fill="${chalColor}"/><circle r="2.5" fill="#fff"/></g>
     <text class="damage damage-champ" x="150" y="158" text-anchor="middle" font-size="24" font-weight="900" fill="#fcd34d" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${chalDamage}</text>
-    <text class="turn-label turn-champ" x="290" y="252" text-anchor="middle" font-size="12" font-weight="800" letter-spacing="1" fill="#c4b5fd" opacity="0">TURNO DO CAMPEÃO</text>
-    <text class="turn-label turn-chal" x="290" y="252" text-anchor="middle" font-size="12" font-weight="800" letter-spacing="1" fill="${chalColor}" opacity="0">TURNO DO DESAFIANTE</text>
   </g>`;
 }
 
@@ -167,16 +165,9 @@ export function renderSvg(state, { mock = false } = {}) {
   const ranking = (state.ranking ?? []).slice(0, 5);
   const ownerStats = o.stats;
   const chal = last?.challenger ?? null;
-  const updated = state.updatedAt ? new Date(state.updatedAt).toISOString().slice(0, 10) : "—";
 
-  const rankingRows = ranking.length
-    ? ranking.map((r, i) => `<text x="640" y="${196 + i * 30}" font-size="15" fill="#e8e4ff">${i + 1}. @${esc(r.login)} <tspan fill="#f5c451" font-weight="700">${r.wins} vitória${r.wins > 1 ? "s" : ""}</tspan></text>`).join("\n")
-    : `<text x="640" y="210" font-size="15" fill="#9d8fd0">Ninguém venceu ainda.</text>
-       <text x="640" y="234" font-size="15" fill="#9d8fd0">Seja o primeiro a derrubar o Guardião Midnight.</text>`;
+  const rankingRows = ranking.map((r, i) => `<text x="880" y="${28 + i * 20}" text-anchor="end" font-size="12" fill="#e8e4ff">🏆 @${esc(r.login)} ×${r.wins}</text>`).join("");
 
-  const lastText = last
-    ? `@${esc(last.challenger.login)} ${last.challengerWon ? "VENCEU" : "perdeu"} em ${last.turns} turnos · ${esc(last.date)}`
-    : "Nenhuma batalha ainda. O campeão aguarda um desafiante.";
 
   // Cor do desafiante é a cor PRESETADA da classe escolhida na Issue.
   const chalColor = chal?.stats.color ?? "#5b4a8a";
@@ -190,11 +181,9 @@ export function renderSvg(state, { mock = false } = {}) {
   const chalBlock = chal
     ? `${characterImage(430, 300, chal.stats.classId ?? "cavaleiro", 158, chalColor, true, false, true)}
        <text x="430" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text>
-       <text x="430" y="134" text-anchor="middle" font-size="13" fill="${chalColor}">${esc(chal.stats.className ?? "Desafiante")} · Nv ${chal.stats.level} · poder ${chal.stats.rawPower ?? chal.stats.commits} · ATK ${chal.stats.atk}</text>
        ${hpBar(340, 302, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", chalTurn)}`
     : `${characterImage(430, 300, "cavaleiro", 158, "#5b4a8a", true)}
-       <text x="430" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">DESAFIANTE</text>
-       <text x="430" y="134" text-anchor="middle" font-size="13" fill="#9d8fd0">pode ser você</text>`;
+       <text x="430" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">?</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-label="Batalha de Commits">
   <defs>
@@ -253,10 +242,6 @@ export function renderSvg(state, { mock = false } = {}) {
     @keyframes damageChal{0%,21%{opacity:0;transform:translateY(10px) scale(.8)}24%{opacity:1;transform:translateY(0) scale(1.12)}28%{opacity:1;transform:translateY(-14px) scale(1)}38%,100%{opacity:0;transform:translateY(-36px) scale(1)}}
     .damage-champ{animation:damageChamp 7.2s ease-out infinite}
     @keyframes damageChamp{0%,53%{opacity:0;transform:translateY(10px) scale(.8)}56%{opacity:1;transform:translateY(0) scale(1.1)}60%{opacity:1;transform:translateY(-12px) scale(1)}70%,100%{opacity:0;transform:translateY(-32px) scale(1)}}
-    .turn-champ{animation:turnChamp 7.2s ease-in-out infinite}
-    @keyframes turnChamp{0%,12%{opacity:0}16%,30%{opacity:1}36%,100%{opacity:0}}
-    .turn-chal{animation:turnChal 7.2s ease-in-out infinite}
-    @keyframes turnChal{0%,44%{opacity:0}48%,62%{opacity:1}68%,100%{opacity:0}}
     .hp-fill{transform-box:fill-box;transform-origin:0 50%}
     .hp-chal .hp-fill{animation:hpBarChal 7.2s ease-in-out infinite}
     @keyframes hpBarChal{0%,22%{transform:scaleX(${chalTurn ? f3(chalTurn.startPct) : 1})}32%,88%{transform:scaleX(${chalTurn ? f3(chalTurn.endPct) : 1})}100%{transform:scaleX(${chalTurn ? f3(chalTurn.startPct) : 1})}}
@@ -285,25 +270,15 @@ export function renderSvg(state, { mock = false } = {}) {
   </defs>
   <rect width="900" height="420" rx="24" fill="url(#bg)"/>
   ${arenaBackground()}
-  <polygon points="60,30 78,8 92,34 74,52" fill="#7c3aed" opacity="0.8"/>
-  <polygon points="838,52 852,30 864,56 848,70" fill="#f5c451" opacity="0.85"/>
-  <polygon points="560,376 574,356 586,380 570,392" fill="#7c3aed" opacity="0.7"/>
-  <text x="450" y="52" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="34" font-weight="900" fill="url(#gold)" letter-spacing="2">BATALHA DE COMMITS</text>
-  <text x="450" y="78" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" fill="#cbbcff">mini-RPG assíncrono · poder = commits + 4×PRs + 3×issues fechadas da semana${mock ? " · MOCK" : ""}</text>
+  ${mock ? '<text x="18" y="24" font-family="Segoe UI,Arial,sans-serif" font-size="10" fill="#9d8fd0">MOCK</text>' : ""}
   <g font-family="Segoe UI,Arial,sans-serif">
     ${characterImage(150, 302, "campeao", 174, "#a78bfa", false, true, Boolean(chal))}
     <text x="150" y="106" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
-    <text x="150" y="128" text-anchor="middle" font-size="13" fill="#f5c451">${ownerStats ? `${esc(ownerStats.className ?? "Guardião Midnight")} · Nv ${ownerStats.level} · poder ${ownerStats.rawPower ?? ownerStats.commits} · ATK ${ownerStats.atk}` : "aguardando primeira atualização"}</text>
     ${ownerStats ? hpBar(60, 302, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, "#7c3aed", "hp-champ", champTurn) : ""}
     <text class="vs" x="290" y="215" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
     ${chalBlock}
     ${chal ? combatEffects(chalColor, chalTurn.damage, champTurn.damage) : ""}
-    <rect x="614" y="100" width="262" height="232" rx="16" fill="#0d0620" opacity="0.55" stroke="#3b2570"/>
-    <line x1="600" y1="104" x2="600" y2="330" stroke="#3b2570" stroke-width="2"/>
-    <text x="640" y="128" font-size="16" font-weight="800" fill="#f5c451" letter-spacing="1">🏆 RANKING DE VENCEDORES</text>
     ${rankingRows}
-    <text x="450" y="356" text-anchor="middle" font-size="15" fill="#e8e4ff">${esc(lastText)}</text>
-    <text x="450" y="386" text-anchor="middle" font-size="12" fill="#9d8fd0">Clique em “Desafiar com meu GitHub” abaixo do card · atualizado em ${esc(updated)}</text>
   </g>
 </svg>
 `;
