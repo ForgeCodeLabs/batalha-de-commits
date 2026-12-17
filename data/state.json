@@ -1,30 +1,61 @@
 {
-  "battles": 0,
-  "lastBattle": null,
-  "lastBattleByUser": {},
+  "battles": 1,
+  "lastBattle": {
+    "date": "2026-12-17",
+    "challenger": {
+      "login": "tarxfzk",
+      "stats": {
+        "commits": 0,
+        "prs": 0,
+        "issuesClosed": 1,
+        "power": 3,
+        "rawPower": 3,
+        "effectivePower": 3,
+        "capped": false,
+        "classId": "arqueiro",
+        "className": "Arqueiro",
+        "visualName": "Arqueiro Verde",
+        "color": "#4ade80",
+        "level": 2,
+        "hp": 124,
+        "atk": 19,
+        "def": 5,
+        "critChance": 0.13505149978319905,
+        "dodge": 0.1
+      }
+    },
+    "challengerWon": false,
+    "turns": 4,
+    "ownerHpLeft": 585,
+    "challengerHpLeft": 0,
+    "winner": "tarcisoferreiradev"
+  },
+  "lastBattleByUser": {
+    "tarxfzk": "2026-12-17"
+  },
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 249,
+      "commits": 255,
       "prs": 13,
-      "issuesClosed": 1,
-      "power": 304,
-      "rawPower": 304,
-      "effectivePower": 304,
+      "issuesClosed": 3,
+      "power": 316,
+      "rawPower": 316,
+      "effectivePower": 316,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
       "level": 23,
-      "hp": 579,
-      "atk": 102,
-      "def": 36,
-      "critChance": 0.29210749598366964,
+      "hp": 587,
+      "atk": 103,
+      "def": 37,
+      "critChance": 0.2925264815554438,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-17T21:28:49.806Z"
+  "updatedAt": "2026-12-17T22:11:22.739Z"
 }
