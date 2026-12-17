@@ -36,26 +36,26 @@
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 59,
+      "commits": 61,
       "prs": 11,
       "issuesClosed": 1,
-      "power": 106,
-      "rawPower": 106,
-      "effectivePower": 106,
+      "power": 108,
+      "rawPower": 108,
+      "effectivePower": 108,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
       "level": 16,
-      "hp": 787,
+      "hp": 798,
       "atk": 112,
       "def": 39,
-      "critChance": 0.44199999999999995,
+      "critChance": 0.44599999999999995,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-contributions",
-  "updatedAt": "2026-12-17T20:50:27.169Z"
+  "updatedAt": "2026-12-17T20:55:25.461Z"
 }
