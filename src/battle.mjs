@@ -228,6 +228,14 @@ const MOVES = [
  * Simula a batalha por turnos alternados. O desafiante ataca primeiro
  * (vantagem de quem visita). Esquiva pode anular um golpe.
  */
+export const MAX_DAMAGE_FRACTION = 0.35;
+export function damageForHit({ atk, def, defenderHp, variance = 1, crit = false }) {
+  const raw = atk * variance * (crit ? 1.8 : 1);
+  const mitigated = (raw * 100) / (100 + def * 4);
+  const cap = Math.max(1, Math.ceil(defenderHp * MAX_DAMAGE_FRACTION));
+  return Math.min(cap, Math.max(1, Math.round(mitigated)));
+}
+
 export function simulateBattle({ owner, challenger, weekKey }) {
   const seed = `${weekKey}:${owner.login}vs${challenger.login}:${owner.stats.rawPower ?? owner.stats.power}:${challenger.stats.rawPower ?? challenger.stats.power}:${challenger.stats.classId ?? ""}`;
   const rng = seededRng(seed);
