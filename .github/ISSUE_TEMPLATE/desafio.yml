@@ -20,8 +20,8 @@ body:
 
         ### 🏆 O campeão
 
-        <p align="center">
-          <img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/campeao.gif" height="180" alt="Guardião Midnight, personagem 3D exclusivo do campeão">
+        <p align="left">
+          <img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/campeao.gif" height="220" alt="Guardião Midnight, personagem 3D exclusivo do campeão">
         </p>
 
         **Guardião Midnight**, de @tarcisoferreiradev, com duas espadas e
@@ -30,32 +30,33 @@ body:
 
         ### Escolha seu lutador
 
-        <table align="center">
+        <table align="left" width="440">
           <tr>
-            <th align="center" width="50%">Cavaleiro Azul</th>
-            <th align="center" width="50%">Mago Gelo</th>
+            <th align="left" width="220">Cavaleiro Azul</th>
+            <th align="left" width="220">Mago Gelo</th>
           </tr>
           <tr>
-            <td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/cavaleiro.gif" height="220" alt="Cavaleiro Azul, personagem 3D com escudo e espada"></td>
-            <td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/mago.gif" height="220" alt="Mago Gelo, personagem 3D com cajado de gelo"></td>
+            <td align="left" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/cavaleiro.gif" height="220" alt="Cavaleiro Azul, personagem 3D com escudo e espada"></td>
+            <td align="left" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/mago.gif" height="220" alt="Mago Gelo, personagem 3D com cajado de gelo"></td>
           </tr>
           <tr>
-            <td align="center" valign="top"><strong>Escudo e espada</strong><br>🛡️ Tanque resistente<br>HP <strong>+15%</strong> · ATK <strong>-5%</strong> · DEF <strong>+25%</strong><br>Crítico <strong>+0 p.p.</strong> · Esquiva <strong>3%</strong></td>
-            <td align="center" valign="top"><strong>Cajado de gelo</strong><br>❄️ Crítico congelante<br>HP <strong>-10%</strong> · ATK <strong>+10%</strong> · DEF <strong>-15%</strong><br>Crítico <strong>+10 p.p.</strong> · Esquiva <strong>5%</strong></td>
+            <td align="left" valign="top"><strong>Escudo e espada</strong><br>🛡️ Tanque resistente<br>HP <strong>+15%</strong> · ATK <strong>-5%</strong> · DEF <strong>+25%</strong><br>Crítico <strong>+0 p.p.</strong> · Esquiva <strong>3%</strong></td>
+            <td align="left" valign="top"><strong>Cajado de gelo</strong><br>❄️ Crítico congelante<br>HP <strong>-10%</strong> · ATK <strong>+10%</strong> · DEF <strong>-15%</strong><br>Crítico <strong>+10 p.p.</strong> · Esquiva <strong>5%</strong></td>
           </tr>
           <tr>
-            <th align="center" width="50%">Arqueiro Verde</th>
-            <th align="center" width="50%">Berserker Vermelho</th>
+            <th align="left" width="220">Arqueiro Verde</th>
+            <th align="left" width="220">Berserker Vermelho</th>
           </tr>
           <tr>
-            <td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/arqueiro.gif" height="220" alt="Arqueiro Verde, personagem 3D com arco e flecha"></td>
-            <td align="center" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/berserker.gif" height="220" alt="Berserker Vermelho, personagem 3D com dois machados"></td>
+            <td align="left" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/arqueiro.gif" height="220" alt="Arqueiro Verde, personagem 3D com arco e flecha"></td>
+            <td align="left" valign="middle"><img src="https://raw.githubusercontent.com/ForgeCodeLabs/batalha-de-commits/main/assets/personagens/berserker.gif" height="220" alt="Berserker Vermelho, personagem 3D com dois machados"></td>
           </tr>
           <tr>
-            <td align="center" valign="top"><strong>Arco e flecha</strong><br>🏹 Ágil e evasivo<br>HP <strong>-5%</strong> · ATK <strong>+5%</strong> · DEF <strong>-10%</strong><br>Crítico <strong>+4 p.p.</strong> · Esquiva <strong>10%</strong></td>
-            <td align="center" valign="top"><strong>Dois machados</strong><br>🪓 Dano bruto<br>HP <strong>+5%</strong> · ATK <strong>+20%</strong> · DEF <strong>-30%</strong><br>Crítico <strong>+5 p.p.</strong> · Esquiva <strong>2%</strong></td>
+            <td align="left" valign="top"><strong>Arco e flecha</strong><br>🏹 Ágil e evasivo<br>HP <strong>-5%</strong> · ATK <strong>+5%</strong> · DEF <strong>-10%</strong><br>Crítico <strong>+4 p.p.</strong> · Esquiva <strong>10%</strong></td>
+            <td align="left" valign="top"><strong>Dois machados</strong><br>🪓 Dano bruto<br>HP <strong>+5%</strong> · ATK <strong>+20%</strong> · DEF <strong>-30%</strong><br>Crítico <strong>+5 p.p.</strong> · Esquiva <strong>2%</strong></td>
           </tr>
         </table>
+        <br clear="all">
 
         Os percentuais são aplicados sobre os stats base calculados do seu
         poder da semana. A cor de cada personagem é presetada.
