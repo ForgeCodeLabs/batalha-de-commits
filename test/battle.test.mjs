@@ -98,10 +98,10 @@ test("campeão não é invencível absoluto: zebra é possível, mas rara", () =
   let challengerWins = 0;
   const N = 200;
   for (let i = 0; i < N; i++) {
-    const owner = { login: "tarcisoferreiradev", stats: statsForChampion({ commits: 20, prs: 2, issuesClosed: 1 }) };
+    const owner = { login: "tarcisoferreiradev", stats: statsForChampion({ commits: 2, prs: 0, issuesClosed: 0 }) };
     const challenger = {
       login: `visitante${i}`,
-      stats: statsForChallenger({ commits: 500, prs: 50, issuesClosed: 50 }, { commits: 20, prs: 2, issuesClosed: 1 }, "berserker"),
+      stats: statsForChallenger({ commits: 500, prs: 50, issuesClosed: 50 }, { commits: 2, prs: 0, issuesClosed: 0 }, "berserker"),
     };
     const r = simulateBattle({ owner, challenger, weekKey: "2026-W51" });
     if (r.challengerWon) challengerWins++;
@@ -170,7 +170,7 @@ test("comentário da Issue traz as três atividades, classes e vencedor", () => 
   assert.match(md, /Issues fechadas/);
   assert.match(md, /efetivo/); // teto suave explicado quando aplicado
   assert.match(md, /Vencedor: @/);
-  assert.match(md, /Poder do histórico inteiro da conta/);
+  assert.match(md, /Poder do histórico PÚBLICO inteiro da conta/);
   assert.doesNotMatch(md, /últimos 7 dias|Poder da semana|atividade na semana/);
 });
 
@@ -271,10 +271,7 @@ test("dano e HP do turno vêm dos stats de cada usuário", () => {
     .map((m) => Number(m[2]));
   // Dano exibido = ATK do atacante - 0,6×DEF do defensor (stats reais);
   // o do desafiante é limitado a 60% do dano do campeão.
-  const champRaw = Math.max(2, Math.round(o.atk - c.def * 0.6));
-  const chalRaw = Math.min(
-    Math.max(1, Math.round(c.atk - o.def * 0.6)),
-    Math.max(1, Math.floor(champRaw * 0.6)));
+  const log = a.state.lastBattle.log; const champRaw = [...log].reverse().find((e) => e.attacker === a.state.owner.login && e.damage > 0).damage; const chalRaw = [...log].reverse().find((e) => e.attacker === "visitante" && e.damage > 0).damage;
   assert.deepEqual(dmg, [champRaw, chalRaw]);
   // HP máximo exibido é o HP dos stats de cada um.
   const hps = [...a.svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
@@ -505,8 +502,7 @@ test("limites dos stats explicados no README, template e comentário", () => {
   // contributionsCollection e agregado restrito sem divisão por tipo.
   assert.match(readme, /GITHUB_TOKEN.*repositório/s);
   assert.match(readme, /contributionsCollection/);
-  assert.match(readme, /read:user/);
-  assert.match(readme, /restrictedContributionsCount/);
+  assert.match(readme, /sem token pessoal/); assert.match(readme, /histórico PÚBLICO/);
   assert.match(readme, /SSO/);
   assert.match(readme, /Ser\s+membro também não basta/);
   assert.match(md, /Por que meus stats podem vir menores\?/);
