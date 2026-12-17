@@ -243,8 +243,7 @@ export function simulateBattle({ owner, challenger, weekKey }) {
     const dodged = rng() < (def.stats.dodge ?? 0);
     const crit = !dodged && rng() < atk.stats.critChance;
     const variance = 0.8 + rng() * 0.45;
-    const damage = dodged ? 0
-      : Math.max(1, Math.round((atk.stats.atk * variance - def.stats.def * 0.6) * (crit ? 1.8 : 1)));
+    const damage = dodged ? 0 : damageForHit({ atk: atk.stats.atk, def: def.stats.def, defenderHp: def.stats.hp, variance, crit });
     def.hpLeft = Math.max(0, def.hpLeft - damage);
     log.push({
       turn: turn + 1,
