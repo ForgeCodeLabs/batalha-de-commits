@@ -63,6 +63,17 @@ body:
 
         **Regras:** uma batalha por pessoa por dia. O desafiante é o autor
         desta Issue, então não adianta escrever o @ de outra pessoa.
+
+        > **⚠️ Limites dos stats:** o robô lê todo o histórico que a API do
+        > GitHub expõe para ele, não tudo que você já fez. Atividade em
+        > repositórios privados de organizações das quais você não é membro
+        > (inclusive como *outside collaborator*), organizações com SSO ou
+        > sem autorizar o token/app, e contribuições privadas ocultas no
+        > perfil podem não contar. Também podem ficar de fora commits com
+        > e-mail não vinculado à sua conta, commits só em fork ou em branch
+        > não mergeada, itens de repositórios apagados ou sem acesso e, no
+        > fallback sem token, tudo que não for público e indexado pela busca
+        > do GitHub.
   - type: dropdown
     id: personagem
     attributes:
