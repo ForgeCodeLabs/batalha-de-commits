@@ -81,8 +81,16 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
     l.dodged
       ? `- Turno ${l.turn}: @${l.defender} **esquiva** do golpe de @${l.attacker}`
       : `- Turno ${l.turn}: @${l.attacker} usa **${l.move}**${l.crit ? " (CRÍTICO!)" : ""} — ${l.damage} de dano, @${l.defender} fica com ${l.defenderHpLeft} HP`);
+  const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/assets/batalha.svg`;
+  const profileUrl = `https://github.com/${cfg.championLogin}#-batalha-de-commits`;
   return [
-    `## ⚔️ Resultado da Batalha de Commits`,
+    `## ⚔️ A luta`,
+    ``,
+    `[![Batalha de Commits animada](${svgUrl})](${profileUrl})`,
+    ``,
+    `<p align="center"><a href="${profileUrl}"><img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_Ver_a_luta_na_vitrine-7c3aed?style=for-the-badge" alt="Ver a luta na vitrine"></a></p>`,
+    ``,
+    `## Resultado`,
     ``,
     `Poder da semana = commits + 4×PRs + 3×issues fechadas. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
     ``,
