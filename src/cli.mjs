@@ -106,6 +106,12 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
     ``,
     `<details><summary>Últimos turnos</summary>`,
     ``, ...lines, ``, `</details>`,
+    ``,
+    `<details><summary>Por que meus stats podem vir menores?</summary>`,
+    ``,
+    `O robô soma todo o histórico que a API do GitHub expõe para ele, desde a criação da conta. Ele usa o token do repositório da Batalha, não um token pessoal seu. Por isso podem não contar: atividade privada em organizações das quais você não é membro, inclusive como *outside collaborator*; organizações com SSO ou que não autorizaram o token/app; contribuições privadas ocultas no perfil; commits com e-mail não vinculado à conta; commits só em fork ou em branch não mergeada; itens de repositórios apagados, sem acesso ou com histórico reescrito. Sem token, o fallback usa só a busca pública indexada do GitHub. Atividade pública que cumpre os critérios de contribuição do GitHub pode contar normalmente.`,
+    ``,
+    `</details>`,
   ].join("\n");
 }
 
