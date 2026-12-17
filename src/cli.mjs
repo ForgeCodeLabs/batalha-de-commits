@@ -11,9 +11,10 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  OWNER, statsForChampion, statsForChallenger, classFromIssueBody,
+  statsForChampion, statsForChallenger, classFromIssueBody,
   simulateBattle, weekKey, last7Days,
 } from "./battle.mjs";
+import { loadConfig, resolveConfig, CONFIG_PATH } from "./config.mjs";
 import { fetchWeeklyActivity } from "./github.mjs";
 import { renderSvg } from "./render.mjs";
 
@@ -41,14 +42,16 @@ const asActivity = (v) => (typeof v === "number" ? { commits: v } : (v ?? {}));
 export function applyBattle(state, {
   challengerLogin, ownerActivity, challengerActivity,
   ownerCommits, challengerCommits, challengerClass, now = new Date(),
+  config = loadConfig(),
 }) {
+  const cfg = config.character ? config : resolveConfig(config);
   const oAct = asActivity(ownerActivity ?? ownerCommits);
   const cAct = asActivity(challengerActivity ?? challengerCommits);
-  const owner = { login: OWNER, stats: statsForChampion(oAct) };
+  const owner = { login: cfg.championLogin, stats: statsForChampion(oAct, cfg.character) };
   const challenger = { login: challengerLogin, stats: statsForChallenger(cAct, oAct, challengerClass) };
   const result = simulateBattle({ owner, challenger, weekKey: weekKey(now) });
   const date = now.toISOString().slice(0, 10);
-  state.owner = { login: OWNER, stats: owner.stats };
+  state.owner = { login: cfg.championLogin, stats: owner.stats };
   state.updatedAt = now.toISOString();
   state.lastBattle = {
     date, challenger, challengerWon: result.challengerWon, turns: result.turns,
@@ -68,10 +71,11 @@ export function applyBattle(state, {
   return result;
 }
 
-export function battleComment({ challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result }) {
+export function battleComment({ challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result, config = loadConfig() }) {
+  const cfg = config.character ? config : resolveConfig(config);
   const oAct = asActivity(ownerActivity ?? ownerCommits);
   const cAct = asActivity(challengerActivity ?? challengerCommits);
-  const o = statsForChampion(oAct);
+  const o = statsForChampion(oAct, cfg.character);
   const c = statsForChallenger(cAct, oAct, challengerClass);
   const lines = result.log.slice(-8).map((l) =>
     l.dodged
@@ -80,17 +84,17 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
   return [
     `## ⚔️ Resultado da Batalha de Commits`,
     ``,
-    `Poder da semana = commits + 4×PRs + 3×issues fechadas. O campeão luta com o **Guardião Midnight**, personagem exclusivo com bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
+    `Poder da semana = commits + 4×PRs + 3×issues fechadas. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
     ``,
     `| Lutador | Classe | Commits | PRs | Issues fechadas | Poder | Nível | HP | ATK |`,
     `|---|---|---|---|---|---|---|---|---|`,
-    `| @${OWNER} (campeão) | ${o.className} | ${o.commits} | ${o.prs} | ${o.issuesClosed} | ${o.rawPower} | ${o.level} | ${result.ownerHpLeft}/${o.hp} | ${o.atk} |`,
+    `| @${cfg.championLogin} (campeão) | ${o.className} | ${o.commits} | ${o.prs} | ${o.issuesClosed} | ${o.rawPower} | ${o.level} | ${result.ownerHpLeft}/${o.hp} | ${o.atk} |`,
     `| @${challengerLogin} (desafiante) | ${c.className} | ${c.commits} | ${c.prs} | ${c.issuesClosed} | ${c.rawPower}${c.capped ? ` (efetivo ${c.effectivePower})` : ""} | ${c.level} | ${result.challengerHpLeft}/${c.hp} | ${c.atk} |`,
     ``,
     `**Vencedor: @${result.winner}** em ${result.turns} turnos.`,
     result.challengerWon
       ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
-      : `O Guardião Midnight defendeu a vitrine. Tente de novo amanhã, com outra classe ou mais atividade na semana.`,
+      : `O campeão defendeu a vitrine. Tente de novo amanhã, com outro personagem ou mais atividade na semana.`,
     ``,
     `<details><summary>Últimos turnos</summary>`,
     ``, ...lines, ``, `</details>`,
@@ -98,9 +102,34 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
 }
 
 async function main() {
-  const [cmd, arg, classArg] = process.argv.slice(2);
+  const [cmd, arg, classArg, repoArg] = process.argv.slice(2);
+  const config = loadConfig();
+  const OWNER = config.championLogin;
   const state = loadState();
   const window = last7Days();
+
+  if (cmd === "setup") {
+    // Integração no perfil de outra pessoa: grava config.json com o login
+    // e o personagem escolhido (nunca o Guardião Midnight, exclusivo),
+    // zera estado/ranking e regenera o SVG inicial.
+    const cfg = resolveConfig({
+      championLogin: arg, championCharacter: classArg ?? "cavaleiro",
+      repository: repoArg ?? config.repository,
+    });
+    writeFileSync(CONFIG_PATH, JSON.stringify({
+      championLogin: cfg.championLogin, championCharacter: cfg.championCharacter,
+      repository: cfg.repository,
+    }, null, 2) + "\n");
+    const fresh = {
+      owner: { login: cfg.championLogin, stats: null }, updatedAt: null,
+      battles: 0, lastBattle: null, lastBattleByUser: {}, ranking: [], statsSource: null,
+    };
+    saveState(fresh);
+    console.log(`Configurado: campeão @${cfg.championLogin} com ${cfg.character.visualName}.` +
+      (cfg.exclusiveBlocked ? " Guardião Midnight é exclusivo de @tarcisoferreiradev, caiu para Cavaleiro Azul." : ""));
+    console.log("Agora ative Actions no repositório, rode o workflow uma vez e cole o snippet do README no seu perfil.");
+    return;
+  }
 
   if (cmd === "mock") {
     const mockState = JSON.parse(JSON.stringify(state));
@@ -116,7 +145,7 @@ async function main() {
   }
   if (cmd === "update") {
     const act = await fetchWeeklyActivity(OWNER, window);
-    state.owner = { login: OWNER, stats: statsForChampion(act) };
+    state.owner = { login: OWNER, stats: statsForChampion(act, config.character) };
     state.updatedAt = new Date().toISOString();
     state.statsSource = act.source;
     saveState(state);
@@ -126,7 +155,7 @@ async function main() {
   if (cmd === "battle") {
     const login = String(arg ?? "").replace(/^@/, "");
     if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(login)) throw new Error(`Login inválido: ${arg}`);
-    if (login.toLowerCase() === OWNER) throw new Error("O campeão não pode desafiar a si mesmo.");
+    if (login.toLowerCase() === OWNER.toLowerCase()) throw new Error("O campeão não pode desafiar a si mesmo.");
     const today = new Date().toISOString().slice(0, 10);
     if (state.lastBattleByUser?.[login.toLowerCase()] === today) {
       console.log(`@${login} já batalhou hoje. Volte amanhã para uma nova luta. ⚔️`);
@@ -140,16 +169,16 @@ async function main() {
       fetchWeeklyActivity(login, window),
     ]);
     const result = applyBattle(state, {
-      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass,
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, config,
     });
     state.statsSource = ownerAct.source;
     saveState(state);
     console.log(battleComment({
-      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result,
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result, config,
     }));
     return;
   }
-  console.error("Uso: node src/cli.mjs update | battle <login> [classe] | mock");
+  console.error("Uso: node src/cli.mjs update | battle <login> [personagem] | mock | setup <login> [personagem] [owner/repo]");
   process.exitCode = 1;
 }
 

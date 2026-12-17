@@ -8,22 +8,22 @@ export const OWNER = "tarcisoferreiradev";
  */
 export const CLASSES = {
   cavaleiro: {
-    id: "cavaleiro", name: "Cavaleiro", color: "#38bdf8", // azul presetado
+    id: "cavaleiro", name: "Cavaleiro", visualName: "Cavaleiro Azul", weapon: "escudo e espada", color: "#38bdf8", // azul presetado
     hpMult: 1.15, atkMult: 0.95, defMult: 1.25, critBonus: 0, dodge: 0.03,
     desc: "mais HP e defesa",
   },
   mago: {
-    id: "mago", name: "Mago", color: "#22d3ee", // gelo ciano presetado
+    id: "mago", name: "Mago", visualName: "Mago Gelo", weapon: "cajado de gelo", color: "#22d3ee", // gelo ciano presetado
     hpMult: 0.9, atkMult: 1.1, defMult: 0.85, critBonus: 0.10, dodge: 0.05,
     desc: "mais crítico",
   },
   arqueiro: {
-    id: "arqueiro", name: "Arqueiro", color: "#4ade80", // verde presetado
+    id: "arqueiro", name: "Arqueiro", visualName: "Arqueiro Verde", weapon: "arco e flecha", color: "#4ade80", // verde presetado
     hpMult: 0.95, atkMult: 1.05, defMult: 0.9, critBonus: 0.04, dodge: 0.10,
     desc: "mais esquiva",
   },
   berserker: {
-    id: "berserker", name: "Berserker", color: "#f87171", // vermelho presetado
+    id: "berserker", name: "Berserker", visualName: "Berserker Vermelho", weapon: "dois machados", color: "#f87171", // vermelho presetado
     hpMult: 1.05, atkMult: 1.2, defMult: 0.7, critBonus: 0.05, dodge: 0.02,
     desc: "mais ataque, menos defesa",
   },
@@ -35,9 +35,27 @@ export const CLASSES = {
  * dos stats base (ver statsForChampion).
  */
 export const CHAMPION_CLASS = {
-  id: "guardiao-midnight", name: "Guardião Midnight", color: "#a78bfa", accent: "#f5c451",
-  desc: "personagem exclusivo do campeão",
+  id: "guardiao-midnight", name: "Guardião Midnight", visualName: "Guardião Midnight",
+  weapon: "duas espadas e magia", color: "#a78bfa", accent: "#f5c451",
+  desc: "personagem exclusivo de @tarcisoferreiradev",
+  exclusiveOwner: OWNER,
 };
+
+/** Todos os personagens visuais; só os de CLASSES são escolhíveis. */
+export const CHARACTERS = { ...CLASSES, [CHAMPION_CLASS.id]: CHAMPION_CLASS };
+export const SELECTABLE_CHARACTERS = Object.values(CLASSES);
+
+/**
+ * Resolve o personagem do campeão configurado. O Guardião Midnight é
+ * exclusivo de @tarcisoferreiradev: qualquer outro login que tente
+ * configurá-lo cai para Cavaleiro Azul, nunca usa o exclusivo.
+ */
+export function resolveChampionCharacter(login, requested) {
+  const key = stripAccents(requested?.id ?? requested ?? "").toLowerCase().trim().replaceAll("_", "-").replaceAll(" ", "-");
+  if ((key === CHAMPION_CLASS.id || key === "campeao" || key === "guardiao") &&
+      String(login ?? "").toLowerCase() === OWNER) return CHAMPION_CLASS;
+  return normalizeClass(key);
+}
 
 export const CHAMPION_BONUS = {
   hpMult: 1.35, hpFlat: 80, hpFloor: 300,
@@ -52,7 +70,9 @@ const stripAccents = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u
 /** Normaliza a classe vinda da Issue (aceita nome, id, acento, caixa). */
 export function normalizeClass(value) {
   const key = stripAccents(value).toLowerCase().trim();
-  return CLASSES[key] ?? CLASSES.cavaleiro;
+  if (CLASSES[key]) return CLASSES[key];
+  // Aceita nome visual completo ("Cavaleiro Azul", "Mago Gelo" etc.).
+  return Object.values(CLASSES).find((c) => key.startsWith(c.id)) ?? CLASSES.cavaleiro;
 }
 
 /** Extrai a classe escolhida do corpo da Issue (dropdown do template). */
@@ -116,7 +136,7 @@ export function statsForChallenger(activity, championActivity, classValue) {
     rawPower: raw.power,
     effectivePower,
     capped: effectivePower < raw.power,
-    classId: cls.id, className: cls.name, color: cls.color,
+    classId: cls.id, className: cls.name, visualName: cls.visualName, color: cls.color,
     level: base.level,
     hp: Math.round(base.hp * cls.hpMult),
     atk: Math.round(base.atk * cls.atkMult),
@@ -126,22 +146,31 @@ export function statsForChallenger(activity, championActivity, classValue) {
   };
 }
 
-/** Stats do campeão: base do poder real + bônus exclusivo do Guardião Midnight. */
-export function statsForChampion(activity) {
+/**
+ * Stats do campeão: perfil do personagem escolhido + bônus de campeão.
+ * Sem personagem informado, usa o Guardião Midnight (configuração
+ * original de @tarcisoferreiradev). Quem integra no próprio perfil
+ * escolhe um personagem não exclusivo em config.json.
+ */
+export function statsForChampion(activity, character = CHAMPION_CLASS) {
   const raw = powerFromActivity(activity);
   const base = baseStats(raw.power);
   const b = CHAMPION_BONUS;
+  const cls = character?.id === CHAMPION_CLASS.id ? CHAMPION_CLASS : normalizeClass(character?.id ?? character);
+  const profile = cls.id === CHAMPION_CLASS.id
+    ? { hpMult: 1, atkMult: 1, defMult: 1, critBonus: 0 }
+    : cls;
   return {
     ...raw,
     rawPower: raw.power,
     effectivePower: raw.power,
     capped: false,
-    classId: CHAMPION_CLASS.id, className: CHAMPION_CLASS.name, color: CHAMPION_CLASS.color,
+    classId: cls.id, className: cls.name, visualName: cls.visualName, color: cls.color,
     level: base.level + 5, // o campeão sempre aparece 5 níveis acima do base
-    hp: Math.max(b.hpFloor, Math.round(base.hp * b.hpMult) + b.hpFlat),
-    atk: Math.max(b.atkFloor, Math.round(base.atk * b.atkMult) + b.atkFlat),
-    def: Math.max(b.defFloor, Math.round(base.def * b.defMult) + b.defFlat),
-    critChance: Math.min(b.critCap, Math.max(b.critFloor, base.critChance + b.critBonus)),
+    hp: Math.max(b.hpFloor, Math.round(base.hp * profile.hpMult * b.hpMult) + b.hpFlat),
+    atk: Math.max(b.atkFloor, Math.round(base.atk * profile.atkMult * b.atkMult) + b.atkFlat),
+    def: Math.max(b.defFloor, Math.round(base.def * profile.defMult * b.defMult) + b.defFlat),
+    critChance: Math.min(b.critCap, Math.max(b.critFloor, base.critChance + profile.critBonus + b.critBonus)),
     dodge: b.dodge,
   };
 }

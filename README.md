@@ -27,11 +27,14 @@ visitantes que já derrotaram o campeão**.
 2. O workflow `.github/workflows/batalha.yml` dispara na abertura da Issue.
    O desafiante é o **autor da Issue** — ninguém batalha fingindo ser outra
    pessoa digitando um `@` no texto.
-3. O visitante escolhe a classe no dropdown da Issue. A cor é presetada por
-   classe: **Cavaleiro azul** (mais HP/defesa), **Mago gelo ciano** (mais
-   crítico), **Arqueiro verde** (mais esquiva), **Berserker vermelho** (mais
-   ataque, menos defesa). O campeão luta sempre com o **Guardião Midnight**
-   (Midnight Purple + dourado), personagem exclusivo que ninguém mais escolhe.
+3. O visitante escolhe **o personagem dele** no dropdown da Issue, qualquer
+   um dos quatro não exclusivos: **Cavaleiro Azul** (escudo e espada, mais
+   HP/defesa), **Mago Gelo** (cajado de gelo, mais crítico), **Arqueiro
+   Verde** (arco e flecha, mais esquiva) e **Berserker Vermelho** (dois
+   machados, mais ataque, menos defesa). A cor de cada um é presetada. O
+   **Guardião Midnight** (Midnight Purple + dourado, duas espadas e magia)
+   não aparece na lista: é o personagem exclusivo de @tarcisoferreiradev,
+   e o código recusa esse personagem para qualquer outro login.
 4. `src/cli.mjs battle <login>` consulta a atividade dos últimos 7 dias dos
    dois lutadores: commits e PRs via GraphQL `contributionsCollection`,
    issues fechadas via GraphQL `search`; sem token, fallback para eventos
@@ -103,6 +106,42 @@ mesma arena é desenhada em vetor no próprio SVG. O dano e o HP exibidos
 na animação de turnos vêm dos stats reais de cada usuário
 (ATK do atacante − 0,6×DEF do defensor; HP máximo dos stats).
 
+## Integrar no seu perfil
+
+Quer a sua própria arena, com você de campeão? Você escolhe quem é o seu
+personagem entre os quatro não exclusivos. O Guardião Midnight é exclusivo
+de @tarcisoferreiradev e não pode ser usado por mais ninguém (ver Licença).
+
+1. Clique em **Use this template** neste repositório (ou faça **fork**).
+   Se o botão de template não aparecer, o fork funciona igual.
+2. No seu repositório novo, edite `config.json` com seu login e o
+   personagem que você quer como campeão:
+
+   ```json
+   {
+     "championLogin": "seu-login",
+     "championCharacter": "mago",
+     "repository": "seu-login/batalha-de-commits"
+   }
+   ```
+
+   `championCharacter` aceita `cavaleiro`, `mago`, `arqueiro` ou
+   `berserker`. Se você escrever `guardiao-midnight` sem ser
+   @tarcisoferreiradev, o código ignora e usa Cavaleiro Azul.
+   Atalho local equivalente:
+   `node src/cli.mjs setup seu-login mago seu-login/batalha-de-commits`
+   (grava o `config.json`, zera estado/ranking e regenera o SVG).
+3. Remova da sua cópia a arte do campeão exclusivo:
+   `assets/personagens/campeao.png` e `assets/personagens/campeao-svg.png`.
+4. Em **Settings → Actions → General**, permita Actions e dê permissão de
+   escrita ao `GITHUB_TOKEN` (Workflow permissions: Read and write).
+5. Rode o workflow **Batalha de Commits** uma vez em **Actions → Run
+   workflow** para gerar seus stats e o primeiro SVG.
+6. Cole o snippet abaixo no README do seu perfil, trocando
+   `ForgeCodeLabs/batalha-de-commits` pelo seu `usuario/repositorio`.
+   Visitantes clicam em “Desafiar com meu GitHub”, escolhem o personagem
+   deles na Issue e batalham contra você.
+
 ## Snippet para o README do perfil
 
 ```html
@@ -125,4 +164,7 @@ em [docs/developer-program.md](docs/developer-program.md).
 
 ## Licença
 
-MIT.
+Código sob MIT. O personagem **Guardião Midnight**, seu nome e sua arte são
+exclusivos de @tarcisoferreiradev e **não** estão licenciados: forks e
+integrações devem usar um personagem não exclusivo ou arte própria.
+Detalhes no arquivo [LICENSE](LICENSE).

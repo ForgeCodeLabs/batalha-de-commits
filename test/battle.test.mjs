@@ -262,3 +262,47 @@ test("dano e HP do turno vêm dos stats de cada usuário", () => {
   assert.ok(dmgB[0] > dmg[0], `dano deve crescer com os stats (${dmg[0]} -> ${dmgB[0]})`);
   assert.ok(b.state.owner.stats.hp > o.hp);
 });
+
+import { readFileSync } from "node:fs";
+import { SELECTABLE_CHARACTERS, resolveChampionCharacter } from "../src/battle.mjs";
+import { resolveConfig } from "../src/config.mjs";
+
+test("desafiante escolhe qualquer personagem menos o Guardião Midnight", () => {
+  assert.deepEqual(SELECTABLE_CHARACTERS.map((c) => c.visualName),
+    ["Cavaleiro Azul", "Mago Gelo", "Arqueiro Verde", "Berserker Vermelho"]);
+  for (const c of SELECTABLE_CHARACTERS) {
+    assert.equal(classFromIssueBody(`### Seu personagem\n\n${c.visualName} — ${c.weapon}`).id, c.id);
+    assert.equal(normalizeClass(c.visualName).id, c.id);
+  }
+  // Exclusivo nunca sai pelo dropdown nem por nome digitado.
+  assert.notEqual(classFromIssueBody("Guardião Midnight").id, "guardiao-midnight");
+  assert.notEqual(normalizeClass("Guardião Midnight").id, "guardiao-midnight");
+  const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
+  for (const c of SELECTABLE_CHARACTERS) assert.ok(tpl.includes(c.visualName), c.visualName);
+  assert.match(tpl, /Guardião Midnight.*exclusivo/s);
+  assert.doesNotMatch(tpl, /- "Guardião Midnight/); // não é opção do dropdown
+});
+
+test("integração: campeão escolhe personagem não exclusivo via config", () => {
+  const cfg = resolveConfig({ championLogin: "outra-dev", championCharacter: "mago", repository: "outra-dev/batalha-de-commits" });
+  assert.equal(cfg.character.visualName, "Mago Gelo");
+  const state = freshState();
+  applyBattle(state, {
+    challengerLogin: "visitante", config: cfg,
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    challengerClass: "arqueiro", now: new Date("2026-12-17T12:00:00Z"),
+  });
+  assert.equal(state.owner.login, "outra-dev");
+  assert.equal(state.owner.stats.classId, "mago");
+  assert.match(renderSvg(state, { mock: true }), /@outra-dev/);
+  // Guardião Midnight só para o dono.
+  assert.equal(resolveChampionCharacter("tarcisoferreiradev", "guardiao-midnight").id, "guardiao-midnight");
+  const blocked = resolveConfig({ championLogin: "outra-dev", championCharacter: "guardiao-midnight" });
+  assert.equal(blocked.character.id, "cavaleiro");
+  assert.equal(blocked.exclusiveBlocked, true);
+  // Campeão integrado continua mais forte que desafiante gigante.
+  const champ = statsForChampion({ commits: 10 }, cfg.character);
+  const chal = statsForChallenger({ commits: 9999, prs: 99, issuesClosed: 99 }, { commits: 10 }, "berserker");
+  assert.ok(champ.hp > chal.hp && champ.atk > chal.atk && champ.def > chal.def);
+});

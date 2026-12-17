@@ -1,5 +1,5 @@
 name: ⚔️ Desafiar o campeão
-description: Batalhe contra o Guardião Midnight de @tarcisoferreiradev. Seu poder vem de commits, PRs e issues fechadas dos últimos 7 dias.
+description: Escolha seu personagem e batalhe. Seu poder vem de commits, PRs e issues fechadas dos últimos 7 dias.
 title: "[BATALHA] Desafio de @"
 labels: ["batalha"]
 body:
@@ -8,27 +8,32 @@ body:
       value: |
         ## ⚔️ Batalha de Commits
 
-        Ao enviar esta Issue, um robô consulta sua atividade dos últimos 7 dias
-        (commits + 4×PRs + 3×issues fechadas = seu poder), simula a batalha
-        contra o **Guardião Midnight**, personagem exclusivo do campeão, e
-        comenta o resultado aqui. Se você vencer, entra para o ranking de
-        vencedores na vitrine dele.
+        Escolha **seu personagem** abaixo e envie a Issue. Um robô consulta
+        sua atividade dos últimos 7 dias (commits + 4×PRs + 3×issues
+        fechadas = seu poder), simula a batalha em turnos, comenta o
+        resultado aqui e atualiza a vitrine. Se você vencer, entra para o
+        ranking de vencedores.
 
-        Escolha sua classe abaixo. A cor de cada classe é presetada:
-        Cavaleiro azul, Mago gelo ciano, Arqueiro verde, Berserker vermelho.
+        Personagens disponíveis: **Cavaleiro Azul** (escudo e espada),
+        **Mago Gelo** (cajado de gelo), **Arqueiro Verde** (arco e flecha)
+        e **Berserker Vermelho** (dois machados). A cor de cada um é
+        presetada.
+
+        O **Guardião Midnight** não está na lista: é o personagem exclusivo
+        do campeão @tarcisoferreiradev e ninguém mais pode escolhê-lo.
 
         Regras: uma batalha por pessoa por dia. O desafiante é o autor desta
         Issue, então não adianta escrever o @ de outra pessoa.
   - type: dropdown
-    id: classe
+    id: personagem
     attributes:
-      label: Sua classe
-      description: Define seu personagem, sua cor presetada e seu perfil de stats.
+      label: Seu personagem
+      description: Define seu lutador, sua cor presetada e seu perfil de stats.
       options:
-        - "Cavaleiro (azul, mais HP e defesa)"
-        - "Mago (gelo ciano, mais crítico)"
-        - "Arqueiro (verde, mais esquiva)"
-        - "Berserker (vermelho, mais ataque, menos defesa)"
+        - "Cavaleiro Azul — escudo e espada (mais HP e defesa)"
+        - "Mago Gelo — cajado de gelo (mais crítico)"
+        - "Arqueiro Verde — arco e flecha (mais esquiva)"
+        - "Berserker Vermelho — dois machados (mais ataque, menos defesa)"
       default: 0
     validations:
       required: true

@@ -19,3 +19,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Arte e personagem exclusivos (NÃO cobertos pela licença MIT acima):
+
+O personagem "Guardião Midnight", seu nome, sua arte e seus renders
+(assets/personagens/campeao.png, assets/personagens/campeao-svg.png e a
+parte do campeão em blender/personagens.py / blender/personagens5.py) são
+exclusivos de Tarciso Ferreira (@tarcisoferreiradev) e reservados a ele.
+Nenhuma licença é concedida para usar, copiar, modificar ou redistribuir
+esse personagem ou sua arte, inclusive em forks e cópias deste projeto.
+Quem integrar a Batalha de Commits no próprio perfil deve escolher um dos
+personagens não exclusivos (Cavaleiro Azul, Mago Gelo, Arqueiro Verde ou
+Berserker Vermelho) ou arte própria, e remover os arquivos do campeão
+exclusivo da sua cópia.

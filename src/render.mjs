@@ -89,9 +89,9 @@ function characterImage(cx, baseY, classId, height, accent, flip = false, champi
 // Luta em turnos simples (loop de 7,2s): pausa idle, campeão ataca e o dano
 // sobe sobre o desafiante enquanto o HP dele desce; pausa; desafiante ataca
 // com dano menor e o HP do campeão desce um pouco; pausa e recarrega.
-function combatEffects(chalColor, champDamage, chalDamage) {
+function combatEffects(chalColor, champDamage, chalDamage, champColor = "#a855f7") {
   return `<g class="combat">
-    <g class="projectile proj-champ" opacity="0"><circle r="11" fill="#a855f7" opacity=".55"/><circle r="7" fill="#c4b5fd"/><circle r="3" fill="#fff"/></g>
+    <g class="projectile proj-champ" opacity="0"><circle r="11" fill="${champColor}" opacity=".55"/><circle r="7" fill="${champColor}"/><circle r="3" fill="#fff"/></g>
     <text class="damage damage-chal" x="632" y="150" text-anchor="middle" font-size="30" font-weight="900" fill="#fda4af" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${champDamage}</text>
     <g class="projectile proj-chal" opacity="0"><circle r="10" fill="${chalColor}" opacity=".55"/><circle r="6" fill="${chalColor}"/><circle r="2.5" fill="#fff"/></g>
     <text class="damage damage-champ" x="268" y="150" text-anchor="middle" font-size="24" font-weight="900" fill="#fcd34d" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${chalDamage}</text>
@@ -284,12 +284,12 @@ export function renderSvg(state, { mock = false } = {}) {
   ${arenaBackground()}
   ${mock ? '<text x="18" y="24" font-family="Segoe UI,Arial,sans-serif" font-size="10" fill="#9d8fd0">MOCK</text>' : ""}
   <g font-family="Segoe UI,Arial,sans-serif">
-    ${characterImage(268, 342, "campeao", 180, "#a78bfa", false, true, Boolean(chal))}
+    ${characterImage(268, 342, ownerStats?.classId === "guardiao-midnight" || !ownerStats ? "campeao" : ownerStats.classId, 180, ownerStats?.color ?? "#a78bfa", false, true, Boolean(chal))}
     <text x="268" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
-    ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, "#7c3aed", "hp-champ", champTurn) : ""}
+    ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, ownerStats.color ?? "#7c3aed", "hp-champ", champTurn) : ""}
     <text class="vs" x="450" y="252" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
     ${chalBlock}
-    ${chal ? combatEffects(chalColor, chalTurn.damage, champTurn.damage) : ""}
+    ${chal ? combatEffects(chalColor, chalTurn.damage, champTurn.damage, ownerStats?.color ?? "#a855f7") : ""}
     ${rankingRows}
   </g>
 </svg>
