@@ -129,7 +129,7 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     ``,
     `<details><summary>Por que meus stats podem vir menores?</summary>`,
     ``,
-    `O robô soma todo o histórico que a API do GitHub expõe para ele, desde a criação da conta. Ele usa o token do repositório da Batalha, não um token pessoal seu. Por isso podem não contar: atividade privada em organizações das quais você não é membro, inclusive como *outside collaborator*; organizações com SSO ou que não autorizaram o token/app; contribuições privadas ocultas no perfil; commits com e-mail não vinculado à conta; commits só em fork ou em branch não mergeada; itens de repositórios apagados, sem acesso ou com histórico reescrito. Sem token, o fallback usa só a busca pública indexada do GitHub. Atividade pública que cumpre os critérios de contribuição do GitHub pode contar normalmente.`,
+    `Regra igual para todos: só conta o histórico PÚBLICO inteiro da conta, desde a criação, com o token do repositório da Batalha e sem token pessoal. Contribuições privadas/restritas não contam, mesmo que o gráfico do perfil as mostre. Por isso podem não contar: atividade privada em organizações das quais você não é membro, inclusive como *outside collaborator*; organizações com SSO ou que não autorizaram o token/app; contribuições privadas ocultas no perfil; commits com e-mail não vinculado à conta; commits só em fork ou em branch não mergeada; itens de repositórios apagados, sem acesso ou com histórico reescrito. Sem token, o fallback usa só a busca pública indexada do GitHub. Atividade pública que cumpre os critérios de contribuição do GitHub pode contar normalmente.`,
     ``,
     `</details>`,
   ].join("\n");
@@ -182,7 +182,34 @@ async function main() {
     state.updatedAt = new Date().toISOString();
     state.statsSource = act.source;
     saveState(state);
-    console.log(`Campeão atualizado pelo histórico inteiro: ${act.commits} commits, ${act.prs} PRs, ${act.issuesClosed} issues fechadas (${act.source}).`);
+    console.log(`Campeão atualizado pelo histórico público inteiro: ${act.commits} commits, ${act.prs} PRs, ${act.issuesClosed} issues fechadas (${act.source}).`);
+    return;
+  }
+  if (cmd === "recalc-last") {
+    const last = state.lastBattle;
+    if (!last?.challenger) throw new Error("Sem última batalha para recalcular.");
+    const prevWon = last.challengerWon;
+    const battlesBefore = state.battles ?? 0;
+    const result = applyBattle(state, {
+      challengerLogin: last.challenger.login,
+      ownerActivity: state.owner.stats,
+      challengerActivity: last.challenger.stats,
+      challengerClass: last.challenger.stats.classId,
+      issueNumber: last.issueNumber ?? null,
+      now: new Date(`${last.date}T12:00:00Z`),
+      config,
+    });
+    state.battles = battlesBefore; // recalcular não é batalha nova
+    if (prevWon && !result.challengerWon) {
+      const entry = (state.ranking ?? []).find((r) => r.login.toLowerCase() === last.challenger.login.toLowerCase());
+      if (entry) { entry.wins -= 1; if (entry.wins <= 0) state.ranking = state.ranking.filter((r) => r !== entry); }
+    }
+    saveState(state, { forceIssueSvg: true });
+    console.log(battleComment({
+      challengerLogin: last.challenger.login, ownerActivity: state.owner.stats,
+      challengerActivity: last.challenger.stats, challengerClass: last.challenger.stats.classId,
+      result, config, issueNumber: last.issueNumber ?? null,
+    }));
     return;
   }
   if (cmd === "battle") {
@@ -213,7 +240,7 @@ async function main() {
     state.statsSource = ownerAct.source;
     saveState(state, { forceIssueSvg: true });
     console.log(battleComment({
-      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result, config,
+      challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, result, config, issueNumber,
     }));
     return;
   }

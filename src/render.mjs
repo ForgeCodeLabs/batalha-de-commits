@@ -175,14 +175,13 @@ export function renderSvg(state, { mock = false } = {}) {
 
   // Cor do desafiante é a cor PRESETADA da classe escolhida na Issue.
   const chalColor = chal?.stats.color ?? "#5b4a8a";
-  // Dano ilustrativo de um turno a partir de ATK/DEF reais; o do desafiante
-  // é limitado a 60% do dano do campeão (campeão sempre bate mais forte).
+  // Dano exibido vem do log real da batalha (ataque de cada lado).
   const log = last?.log ?? [];
   const lastHit = (login) => [...log].reverse().find((e) => e.attacker === login && e.damage > 0)?.damage;
   const champDamageRaw = chal && ownerStats ? (lastHit(o.login) ?? damageForHit({ atk: ownerStats.atk, def: chal.stats.def, defenderHp: chal.stats.hp })) : 0;
   const chalDamageRaw = chal && ownerStats ? (lastHit(chal.login) ?? damageForHit({ atk: chal.stats.atk, def: ownerStats.def, defenderHp: ownerStats.hp })) : 0;
   const chalTurn = chal ? turnHp(last.challengerHpLeft, chal.stats.hp, champDamageRaw) : null;
-  const champTurn = chal && ownerStats ? turnHp(last.ownerHpLeft, ownerStats.hp, Math.min(chalDamageRaw, Math.max(1, Math.floor(champDamageRaw * 0.6)))) : null;
+  const champTurn = chal && ownerStats ? turnHp(last.ownerHpLeft, ownerStats.hp, chalDamageRaw) : null;
   const f3 = (v) => Number(v.toFixed(3));
   // Composição simétrica em torno do centro do card/arena (x=450):
   // campeão em x=268 e desafiante em x=632 (±182), os dois com a base

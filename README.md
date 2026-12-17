@@ -35,7 +35,7 @@ visitantes que já derrotaram o campeão**.
    **Guardião Midnight** (Midnight Purple + dourado, duas espadas e magia)
    não aparece na lista: é o personagem exclusivo de @tarcisoferreiradev,
    e o código recusa esse personagem para qualquer outro login.
-4. `src/cli.mjs battle <login>` consulta todo o histórico dos dois
+4. `src/cli.mjs battle <login>` consulta todo o histórico público dos dois
    lutadores, desde a criação de cada conta: commits e PRs somando o
    GraphQL `contributionsCollection` em janelas anuais (a API aceita no
    máximo um ano por consulta) e o total de issues de autoria do usuário
@@ -95,7 +95,9 @@ Golpes têm nomes como *Force Push*, *Deploy de Sexta* e *Code Review Fatal*.
 
 ### Limites
 
-> **Só histórico público, igual para todos:** commits/PRs/issues públicos de todos os anos, com o `GITHUB_TOKEN` do workflow e **sem token pessoal**. Contribuições privadas/restritas (que o gráfico do perfil pode mostrar, ex.: 1.335) **não contam** — por isso o robô pode mostrar um número menor (ex.: 255 commits públicos). É o limite justo: ninguém ganha poder por atividade que os outros não veem.: o que pode não entrar nos stats
+> **Só histórico público, igual para todos:** commits/PRs/issues públicos de todos os anos, com o `GITHUB_TOKEN` do workflow e **sem token pessoal**. Contribuições privadas/restritas (que o gráfico do perfil pode mostrar, ex.: 1.335) **não contam** — por isso o robô pode mostrar um número menor (ex.: 255 commits públicos). É o limite justo: ninguém ganha poder por atividade que os outros não veem.
+
+## Limites: o que pode não entrar nos stats
 
 “histórico público inteiro” significa todo o histórico **que a API do GitHub expõe
 para este robô**, desde a criação da conta — não é uma auditoria de tudo que

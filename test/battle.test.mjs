@@ -516,3 +516,18 @@ test("textos falam histórico inteiro, não últimos 7 dias", () => {
     assert.doesNotMatch(text, /últimos 7 dias|poder da semana|atividade da semana|commits da semana/i, path);
   }
 });
+
+test("comentário usa SVG único da Issue e regra só público especificada", () => {
+  const state = freshState();
+  const result = applyBattle(state, { challengerLogin: "tarxfzk", ownerActivity: { commits: 255, prs: 13, issuesClosed: 3 }, challengerActivity: { commits: 0, prs: 0, issuesClosed: 1 }, challengerClass: "arqueiro", issueNumber: 5 });
+  const md = battleComment({ challengerLogin: "tarxfzk", ownerActivity: { commits: 255, prs: 13, issuesClosed: 3 }, challengerActivity: { commits: 0, prs: 0, issuesClosed: 1 }, challengerClass: "arqueiro", result, issueNumber: 5 });
+  assert.match(md, /assets\/batalhas\/issue-5\.svg/);
+  assert.match(md, /histórico PÚBLICO inteiro/);
+  assert.match(md, /sem token pessoal/);
+  const svg = renderSvg(state);
+  assert.match(svg, /@tarxfzk/); assert.match(svg, />Arqueiro</);
+  assert.equal((svg.match(/HP \d+\/\d+/g) ?? []).length >= 2, true);
+  assert.ok(Math.max(...[...svg.matchAll(/>-(\d+)</g)].map((m) => Number(m[1]))) <= Math.ceil(state.lastBattle.challenger.stats.hp * MAX_DAMAGE_FRACTION));
+  const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
+  assert.match(tpl, /histórico PÚBLICO/);
+});

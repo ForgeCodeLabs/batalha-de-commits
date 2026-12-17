@@ -3,12 +3,75 @@
   "lastBattle": {
     "date": "2026-12-17",
     "issueNumber": 5,
+    "log": [
+      {
+        "turn": 1,
+        "attacker": "tarxfzk",
+        "defender": "tarcisoferreiradev",
+        "move": "Code Review Fatal",
+        "damage": 4,
+        "crit": false,
+        "dodged": false,
+        "defenderHpLeft": 583
+      },
+      {
+        "turn": 2,
+        "attacker": "tarcisoferreiradev",
+        "defender": "tarxfzk",
+        "move": "Commit Crítico",
+        "damage": 44,
+        "crit": false,
+        "dodged": false,
+        "defenderHpLeft": 80
+      },
+      {
+        "turn": 3,
+        "attacker": "tarxfzk",
+        "defender": "tarcisoferreiradev",
+        "move": "Force Push",
+        "damage": 6,
+        "crit": true,
+        "dodged": false,
+        "defenderHpLeft": 577
+      },
+      {
+        "turn": 4,
+        "attacker": "tarcisoferreiradev",
+        "defender": "tarxfzk",
+        "move": "Hotfix Relâmpago",
+        "damage": 44,
+        "crit": false,
+        "dodged": false,
+        "defenderHpLeft": 36
+      },
+      {
+        "turn": 5,
+        "attacker": "tarxfzk",
+        "defender": "tarcisoferreiradev",
+        "move": "Esquiva",
+        "damage": 0,
+        "crit": false,
+        "dodged": true,
+        "defenderHpLeft": 577
+      },
+      {
+        "turn": 6,
+        "attacker": "tarcisoferreiradev",
+        "defender": "tarxfzk",
+        "move": "Code Review Fatal",
+        "damage": 44,
+        "crit": false,
+        "dodged": false,
+        "defenderHpLeft": 0
+      }
+    ],
     "challenger": {
       "login": "tarxfzk",
       "stats": {
         "commits": 0,
         "prs": 0,
         "issuesClosed": 1,
+        "contributions": 1,
         "power": 3,
         "rawPower": 3,
         "effectivePower": 3,
@@ -26,8 +89,8 @@
       }
     },
     "challengerWon": false,
-    "turns": 4,
-    "ownerHpLeft": 585,
+    "turns": 6,
+    "ownerHpLeft": 577,
     "challengerHpLeft": 0,
     "winner": "tarcisoferreiradev"
   },
@@ -40,6 +103,7 @@
       "commits": 255,
       "prs": 13,
       "issuesClosed": 3,
+      "contributions": 271,
       "power": 316,
       "rawPower": 316,
       "effectivePower": 316,
@@ -58,5 +122,5 @@
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-17T22:11:22.739Z"
+  "updatedAt": "2026-12-17T12:00:00.000Z"
 }

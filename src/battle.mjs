@@ -231,9 +231,9 @@ const MOVES = [
 export const MAX_DAMAGE_FRACTION = 0.35;
 export function damageForHit({ atk, def, defenderHp, variance = 1, crit = false }) {
   const raw = atk * variance * (crit ? 1.8 : 1);
-  const mitigated = (raw * 100) / (100 + def * 4);
+  const mitigated = raw * (atk / (atk + def * 2)); // mitigação proporcional: resolve em qualquer escala
   const cap = Math.max(1, Math.ceil(defenderHp * MAX_DAMAGE_FRACTION));
-  return Math.min(cap, Math.max(Math.ceil(defenderHp * 0.04), Math.round(mitigated)));
+  return Math.min(cap, Math.max(1, Math.round(mitigated)));
 }
 
 export function simulateBattle({ owner, challenger, weekKey }) {
