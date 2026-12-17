@@ -93,6 +93,63 @@ essa zebra que mantém o ranking de vencedores possível.
 
 Golpes têm nomes como *Force Push*, *Deploy de Sexta* e *Code Review Fatal*.
 
+### Limites: o que pode não entrar nos stats
+
+“Histórico inteiro” significa todo o histórico **que a API do GitHub expõe
+para este robô**, desde a criação da conta — não é uma auditoria de tudo que
+a pessoa já fez. O workflow usa o `GITHUB_TOKEN` do repositório da Batalha,
+que é um token do repositório, não um token pessoal do campeão nem do
+desafiante. Por isso, podem ficar de fora:
+
+- **Organizações das quais a pessoa não é membro e repositórios privados em
+  geral.** Ser *outside collaborator* de um repositório privado dá acesso à
+  pessoa, mas não autoriza automaticamente este robô nem o token dele. O
+  mesmo vale para organizações com SSO, aprovação de tokens/apps ou
+  políticas próprias: sem autorização da organização e sem um token com
+  acesso/escopo adequado, a atividade privada pode não ser exposta. Ser
+  membro também não basta por si só para o token do workflow enxergar
+  repositórios privados da organização. Contribuições em repositórios
+  **públicos** dessas organizações podem contar normalmente, se cumprirem
+  os critérios abaixo.
+- **Contribuições privadas ocultas no perfil.** No GraphQL,
+  `contributionsCollection` só inclui contribuições em repositórios
+  privados/internos quando a consulta tem o escopo opcional `read:user` e a
+  privacidade do usuário permite. Quando a pessoa compartilha a contagem
+  privada no perfil, o GitHub pode expor um total agregado e anonimizado em
+  `restrictedContributionsCount`, sem dizer quanto é commit, PR ou issue;
+  como esse agregado mistura tipos de contribuição, a Batalha não o soma aos
+  commits para não inventar uma divisão que a API não fornece.
+- **Commits com e-mail não vinculado à conta.** Se o e-mail de autor do
+  commit não estiver associado à conta do GitHub (ou for um e-mail genérico
+  que não pode ser vinculado), o GitHub não atribui esse commit ao perfil.
+  Remover depois o e-mail usado em commits antigos também pode retirar a
+  atribuição histórica.
+- **Forks e branches não mergeadas.** Commits feitos só num fork não contam
+  como contribuição do perfil até entrarem no repositório original; commits
+  fora da branch padrão (ou `gh-pages`, quando aplicável) também podem não
+  contar até serem mergeados. PRs e issues abertos apenas dentro de um fork
+  podem não entrar na coleção de contribuições. A busca de issues fechadas
+  pode encontrar issues públicas em forks, mas só as visíveis/indexadas.
+- **Repositórios apagados, acesso revogado ou histórico reescrito.** Depois
+  que um repositório é apagado, tornado inacessível ou tem o histórico
+  reescrito por squash/force-push, commits, PRs e issues podem deixar de ser
+  encontrados pela busca ou pela coleção de contribuições, às vezes após a
+  reconstrução dos dados pelo GitHub. O robô não tem como recuperar o que a
+  API não expõe mais.
+- **Fallback sem token.** Sem token, a Batalha usa a busca pública do
+  GitHub. Esse caminho só enxerga conteúdo público e indexado: commits da
+  branch padrão que a busca conhece, PRs públicos e issues fechadas
+  públicas. Nada privado entra, e itens públicos ainda não indexados ou fora
+  da branch padrão podem ficar de fora.
+- **Fora do escopo da fórmula.** Só contam commits, PRs abertos e issues de
+  autoria da pessoa já fechadas. Reviews, comentários, merges feitos em PRs
+  de outras pessoas, issues apenas fechadas/atribuídas à pessoa e atividade
+  em outra instância do GitHub (por exemplo, GitHub Enterprise Server) não
+  entram nesta conta.
+
+Referência dos critérios do GitHub:
+[Profile contributions reference](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference).
+
 ## Rodando localmente
 
 Sem dependências, só Node ≥ 20:
