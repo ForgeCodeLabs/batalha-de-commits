@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { damageForHit } from "./battle.mjs";
 
 const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const ASSETS = join(ASSETS_DIR, "personagens");
@@ -176,8 +177,10 @@ export function renderSvg(state, { mock = false } = {}) {
   const chalColor = chal?.stats.color ?? "#5b4a8a";
   // Dano ilustrativo de um turno a partir de ATK/DEF reais; o do desafiante
   // é limitado a 60% do dano do campeão (campeão sempre bate mais forte).
-  const champDamageRaw = chal && ownerStats ? Math.max(2, Math.round(ownerStats.atk - chal.stats.def * 0.6)) : 0;
-  const chalDamageRaw = chal && ownerStats ? Math.max(1, Math.round(chal.stats.atk - ownerStats.def * 0.6)) : 0;
+  const log = last?.log ?? [];
+  const lastHit = (login) => [...log].reverse().find((e) => e.attacker === login && e.damage > 0)?.damage;
+  const champDamageRaw = chal && ownerStats ? (lastHit(o.login) ?? damageForHit({ atk: ownerStats.atk, def: chal.stats.def, defenderHp: chal.stats.hp })) : 0;
+  const chalDamageRaw = chal && ownerStats ? (lastHit(chal.login) ?? damageForHit({ atk: chal.stats.atk, def: ownerStats.def, defenderHp: ownerStats.hp })) : 0;
   const chalTurn = chal ? turnHp(last.challengerHpLeft, chal.stats.hp, champDamageRaw) : null;
   const champTurn = chal && ownerStats ? turnHp(last.ownerHpLeft, ownerStats.hp, Math.min(chalDamageRaw, Math.max(1, Math.floor(champDamageRaw * 0.6)))) : null;
   const f3 = (v) => Number(v.toFixed(3));
@@ -186,7 +189,7 @@ export function renderSvg(state, { mock = false } = {}) {
   // (pés/disco do render) em y=342 sobre o chão da arena, HP logo abaixo.
   const chalBlock = chal
     ? `${characterImage(632, 342, chal.stats.classId ?? "cavaleiro", 164, chalColor, true, false, true)}
-       <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text>
+       <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text><text x="632" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="${chalColor}">${esc(chal.stats.className ?? "")}</text>
        ${hpBar(542, 350, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", chalTurn)}`
     : `${characterImage(632, 342, "cavaleiro", 164, "#5b4a8a", true)}
        <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">?</text>`;
