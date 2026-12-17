@@ -12,10 +12,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   statsForChampion, statsForChallenger, classFromIssueBody,
-  simulateBattle, weekKey, last7Days,
+  simulateBattle, weekKey,
 } from "./battle.mjs";
 import { loadConfig, resolveConfig, CONFIG_PATH } from "./config.mjs";
-import { fetchWeeklyActivity } from "./github.mjs";
+import { fetchLifetimeActivity } from "./github.mjs";
 import { renderSvg } from "./render.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,7 +92,7 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
     ``,
     `## Resultado`,
     ``,
-    `Poder da semana = commits + 4×PRs + 3×issues fechadas. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
+    `Poder do histórico inteiro da conta = commits + 4×PRs + 3×issues fechadas, desde a criação da conta. O campeão luta com **${o.visualName ?? o.className}** e bônus de campeão; o poder efetivo do desafiante tem teto suave (1,1× o do campeão + 15).`,
     ``,
     `| Lutador | Classe | Commits | PRs | Issues fechadas | Poder | Nível | HP | ATK |`,
     `|---|---|---|---|---|---|---|---|---|`,
@@ -102,7 +102,7 @@ export function battleComment({ challengerLogin, ownerActivity, challengerActivi
     `**Vencedor: @${result.winner}** em ${result.turns} turnos.`,
     result.challengerWon
       ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
-      : `O campeão defendeu a vitrine. Tente de novo amanhã, com outro personagem ou mais atividade na semana.`,
+      : `O campeão defendeu a vitrine. Tente de novo amanhã, com outro personagem.`,
     ``,
     `<details><summary>Últimos turnos</summary>`,
     ``, ...lines, ``, `</details>`,
@@ -114,7 +114,6 @@ async function main() {
   const config = loadConfig();
   const OWNER = config.championLogin;
   const state = loadState();
-  const window = last7Days();
 
   if (cmd === "setup") {
     // Integração no perfil de outra pessoa: grava config.json com o login
@@ -152,12 +151,12 @@ async function main() {
     return;
   }
   if (cmd === "update") {
-    const act = await fetchWeeklyActivity(OWNER, window);
+    const act = await fetchLifetimeActivity(OWNER);
     state.owner = { login: OWNER, stats: statsForChampion(act, config.character) };
     state.updatedAt = new Date().toISOString();
     state.statsSource = act.source;
     saveState(state);
-    console.log(`Campeão atualizado: ${act.commits} commits, ${act.prs} PRs, ${act.issuesClosed} issues fechadas (${act.source}).`);
+    console.log(`Campeão atualizado pelo histórico inteiro: ${act.commits} commits, ${act.prs} PRs, ${act.issuesClosed} issues fechadas (${act.source}).`);
     return;
   }
   if (cmd === "battle") {
@@ -173,8 +172,8 @@ async function main() {
     // Classe: argumento explícito ou dropdown da Issue (env ISSUE_BODY).
     const challengerClass = classArg ?? classFromIssueBody(process.env.ISSUE_BODY).id;
     const [ownerAct, chalAct] = await Promise.all([
-      fetchWeeklyActivity(OWNER, window),
-      fetchWeeklyActivity(login, window),
+      fetchLifetimeActivity(OWNER),
+      fetchLifetimeActivity(login),
     ]);
     const result = applyBattle(state, {
       challengerLogin: login, ownerActivity: ownerAct, challengerActivity: chalAct, challengerClass, config,

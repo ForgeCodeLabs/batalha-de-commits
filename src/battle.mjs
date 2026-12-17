@@ -58,9 +58,9 @@ export function resolveChampionCharacter(login, requested) {
 }
 
 export const CHAMPION_BONUS = {
-  hpMult: 1.35, hpFlat: 80, hpFloor: 300,
-  atkMult: 1.35, atkFlat: 12, atkFloor: 50,
-  defMult: 1.35, defFlat: 5, defFloor: 20,
+  hpMult: 1.35, hpFlat: 20, hpFloor: 200,
+  atkMult: 1.35, atkFlat: 3, atkFloor: 38,
+  defMult: 1.35, defFlat: 5, defFloor: 15,
   critBonus: 0.15, critFloor: 0.27, critCap: 0.45,
   dodge: 0.12,
 };
@@ -87,7 +87,7 @@ export function classFromIssueBody(body) {
 const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
 
 /**
- * Poder da semana a partir de TRÊS atividades (não só commits):
+ * Poder do histórico inteiro da conta a partir de TRÊS atividades:
  *   poder = commits + 4×PRs + 3×issues fechadas
  * PR e issue fechada pesam mais: são entregas completas, não só pushes.
  */
@@ -96,16 +96,22 @@ export function powerFromActivity(activity = {}) {
   return { commits, prs, issuesClosed, power: commits + 4 * prs + 3 * issuesClosed };
 }
 
-/** Stats base a partir do poder efetivo. Determinístico e auditável. */
+/**
+ * Stats base a partir do poder efetivo do histórico inteiro.
+ * HP/ATK/DEF crescem com a raiz quadrada do poder: contas antigas e
+ * muito ativas continuam bem mais fortes, sem HP de centenas de milhares
+ * nem batalhas que estouram o limite de turnos.
+ */
 export function baseStats(power) {
   const p = n(power);
+  const root = Math.sqrt(p);
   return {
     power: p,
-    level: 1 + Math.floor(Math.sqrt(p)),
-    hp: 100 + p * 4,
-    atk: 12 + Math.round(Math.sqrt(p) * 6),
-    def: 4 + Math.round(Math.sqrt(p) * 2),
-    critChance: Math.min(0.35, 0.08 + p * 0.002),
+    level: 1 + Math.floor(root),
+    hp: 100 + Math.round(root * 18),
+    atk: 12 + Math.round(root * 3.5),
+    def: 4 + Math.round(root * 1.1),
+    critChance: Math.min(0.35, 0.08 + Math.log10(1 + p) * 0.025),
     dodge: 0,
   };
 }
@@ -115,7 +121,7 @@ export function baseStats(power) {
  * 1,1× o poder do campeão + 15. Isso, somado ao bônus de campeão,
  * garante o campeão estatisticamente mais forte (HP, ATK, DEF,
  * crítico e esquiva) MESMO se o desafiante tiver muito mais
- * commits/PRs/issues na semana — ver teste de varredura.
+ * commits/PRs/issues em todo o histórico — ver teste de varredura.
  * Não é invencível absoluto: crítico, esquiva, variância de dano e o
  * primeiro ataque do desafiante ainda permitem uma zebra rara, que é
  * o que mantém o ranking de vencedores possível.
@@ -157,9 +163,16 @@ export function statsForChampion(activity, character = CHAMPION_CLASS) {
   const base = baseStats(raw.power);
   const b = CHAMPION_BONUS;
   const cls = character?.id === CHAMPION_CLASS.id ? CHAMPION_CLASS : normalizeClass(character?.id ?? character);
+  // O campeão fica só com as vantagens do personagem escolhido; as
+  // desvantagens da classe não derrubam a garantia de ser mais forte.
   const profile = cls.id === CHAMPION_CLASS.id
     ? { hpMult: 1, atkMult: 1, defMult: 1, critBonus: 0 }
-    : cls;
+    : {
+        hpMult: Math.max(1, cls.hpMult),
+        atkMult: Math.max(1, cls.atkMult),
+        defMult: Math.max(1, cls.defMult),
+        critBonus: Math.max(0, cls.critBonus),
+      };
   return {
     ...raw,
     rawPower: raw.power,
@@ -249,7 +262,7 @@ export function simulateBattle({ owner, challenger, weekKey }) {
   };
 }
 
-/** Chave da semana ISO (segunda a domingo, UTC) para seed e cooldown. */
+/** Chave da semana ISO (segunda a domingo, UTC) só para variar a seed. */
 export function weekKey(date = new Date()) {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   const day = d.getUTCDay() || 7;
@@ -257,11 +270,4 @@ export function weekKey(date = new Date()) {
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
-}
-
-/** Janela dos últimos 7 dias corridos para a consulta de atividade. */
-export function last7Days(now = new Date()) {
-  const to = now;
-  const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  return { from: from.toISOString(), to: to.toISOString() };
 }

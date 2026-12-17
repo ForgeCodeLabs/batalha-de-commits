@@ -7,6 +7,7 @@ import {
 } from "../src/battle.mjs";
 import { applyBattle, battleComment } from "../src/cli.mjs";
 import { renderSvg } from "../src/render.mjs";
+import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
 
 const freshState = () => ({
   owner: { login: "tarcisoferreiradev", stats: null },
@@ -50,8 +51,9 @@ test("teto suave limita o poder efetivo do desafiante", () => {
 });
 
 test("GARANTIA: campeão mais forte em HP/ATK/DEF/crítico/esquiva mesmo com desafiante gigante", () => {
-  // Varredura: campeão de 0 a 2000 de poder, desafiante sempre muito acima.
-  for (const champPower of [0, 1, 5, 10, 20, 31, 42, 50, 75, 100, 150, 300, 500, 1000, 2000]) {
+  // Varredura do histórico inteiro: campeão de 0 a 1 milhão de poder,
+  // desafiante sempre muito acima.
+  for (const champPower of [0, 1, 5, 10, 20, 31, 42, 50, 75, 100, 150, 300, 500, 1000, 2000, 10000, 100000, 1000000]) {
     const champAct = { commits: champPower };
     const champ = statsForChampion(champAct);
     for (const cls of Object.keys(CLASSES)) {
@@ -60,7 +62,7 @@ test("GARANTIA: campeão mais forte em HP/ATK/DEF/crítico/esquiva mesmo com des
       assert.ok(champ.hp > chal.hp, `HP ${cls} champ=${champPower}`);
       assert.ok(champ.atk > chal.atk, `ATK ${cls} champ=${champPower}`);
       assert.ok(champ.def > chal.def, `DEF ${cls} champ=${champPower}`);
-      assert.ok(champ.critChance >= chal.critChance, `CRIT ${cls} champ=${champPower}`);
+      assert.ok(champ.critChance > chal.critChance, `CRIT ${cls} champ=${champPower}`);
       assert.ok(champ.dodge > chal.dodge, `DODGE ${cls} champ=${champPower}`);
       assert.equal(chal.capped, true);
     }
@@ -146,6 +148,8 @@ test("comentário da Issue traz as três atividades, classes e vencedor", () => 
   assert.match(md, /Issues fechadas/);
   assert.match(md, /efetivo/); // teto suave explicado quando aplicado
   assert.match(md, /Vencedor: @/);
+  assert.match(md, /Poder do histórico inteiro da conta/);
+  assert.doesNotMatch(md, /últimos 7 dias|Poder da semana|atividade na semana/);
 });
 
 test("SVG usa cor presetada da classe e não inventa dados no inicial", () => {
@@ -254,7 +258,7 @@ test("dano e HP do turno vêm dos stats de cada usuário", () => {
   const hps = [...a.svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.equal(hps[0][1], o.hp);
   assert.equal(hps[2][1], c.hp);
-  // Mais atividade na semana = stats maiores = dano/HP diferentes no card.
+  // Mais histórico = stats maiores = dano/HP diferentes no card.
   const b = render({ commits: 300, prs: 40, issuesClosed: 20 },
                    { commits: 400, prs: 50, issuesClosed: 30 });
   const dmgB = [...b.svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)]
@@ -301,10 +305,21 @@ test("integração: campeão escolhe personagem não exclusivo via config", () =
   const blocked = resolveConfig({ championLogin: "outra-dev", championCharacter: "guardiao-midnight" });
   assert.equal(blocked.character.id, "cavaleiro");
   assert.equal(blocked.exclusiveBlocked, true);
-  // Campeão integrado continua mais forte que desafiante gigante.
-  const champ = statsForChampion({ commits: 10 }, cfg.character);
-  const chal = statsForChallenger({ commits: 9999, prs: 99, issuesClosed: 99 }, { commits: 10 }, "berserker");
-  assert.ok(champ.hp > chal.hp && champ.atk > chal.atk && champ.def > chal.def);
+  // Campeão integrado continua mais forte que desafiante gigante,
+  // qualquer que seja o personagem dele e o do desafiante.
+  for (const champPower of [0, 10, 1500, 100000]) {
+    for (const champChar of SELECTABLE_CHARACTERS) {
+      const champ = statsForChampion({ commits: champPower }, champChar);
+      for (const cls of Object.keys(CLASSES)) {
+        const chal = statsForChallenger(
+          { commits: champPower * 10 + 5000, prs: 500, issuesClosed: 500 },
+          { commits: champPower }, cls);
+        assert.ok(champ.hp > chal.hp && champ.atk > chal.atk && champ.def > chal.def,
+          `${champChar.id} vs ${cls} poder=${champPower}`);
+        assert.ok(champ.critChance > chal.critChance && champ.dodge > chal.dodge);
+      }
+    }
+  }
 });
 
 
@@ -330,13 +345,120 @@ test("Issue mostra modelos 3D e vantagens; workflow renomeia com autor e campeã
     for (const part of expected[c.id]) assert.ok(tpl.includes(part), `${c.id}: ${part}`);
   }
   assert.equal((tpl.match(/assets\/personagens\/[a-z]+\.gif/g) ?? []).length, 5);
-  assert.equal((tpl.match(/height="220"/g) ?? []).length, 4);
-  assert.match(tpl, /<table align="center">/);
-  assert.equal((tpl.match(/<td align="center"/g) ?? []).length, 8);
+  // Campeão do mesmo tamanho dos outros, tudo encostado na esquerda.
+  assert.equal((tpl.match(/height="220"/g) ?? []).length, 5);
+  assert.doesNotMatch(tpl, /align="center"/);
+  assert.match(tpl, /<p align="left">\s*<img[^>]*campeao\.gif" height="220"/);
+  assert.match(tpl, /<table align="left" width="440">/);
+  assert.equal((tpl.match(/<th align="left" width="220">/g) ?? []).length, 4);
+  assert.equal((tpl.match(/<td align="left"/g) ?? []).length, 8);
+  // GIFs animados com fundo transparente (sem retângulo preto).
+  for (const name of ["campeao", "cavaleiro", "mago", "arqueiro", "berserker"]) {
+    const gif = readFileSync(new URL(`../assets/personagens/${name}.gif`, import.meta.url));
+    assert.equal(gif.subarray(0, 6).toString("ascii"), "GIF89a", name);
+    assert.equal(gif.readUInt16LE(6), 240, name);
+    assert.equal(gif.readUInt16LE(8), 300, name);
+    let transparentFrames = 0;
+    for (let i = 0; i + 3 < gif.length; i++) {
+      // Graphic Control Extension: 21 F9 04 <flags>; bit 0 = transparência.
+      if (gif[i] === 0x21 && gif[i + 1] === 0xf9 && gif[i + 2] === 0x04 && (gif[i + 3] & 1)) transparentFrames++;
+    }
+    assert.ok(transparentFrames >= 16, `${name}: ${transparentFrames} quadros transparentes`);
+  }
   // Workflow usa o autor real da Issue e o campeão do config.json.
   assert.match(workflow, /permissions:\s*\n\s+contents: write\s*\n\s+issues: write/);
   assert.match(workflow, /CHALLENGER: \$\{\{ github\.event\.issue\.user\.login \}\}/);
   assert.match(workflow, /championLogin/);
   assert.match(workflow, /gh issue edit "\$ISSUE_NUMBER" --title "⚔️ @\$CHAMPION foi desafiado por @\$CHALLENGER"/);
   assert.ok(workflow.indexOf("Renomear Issue") < workflow.indexOf("Rodar batalha"));
+});
+
+test("histórico inteiro: GraphQL soma contributionsCollection ano a ano desde a criação", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
+    if (calls.length === 1) {
+      return { ok: true, json: async () => ({ data: {
+        user: { createdAt: "2023-06-15T12:00:00Z" },
+        closedIssues: { issueCount: 7 },
+      } }) };
+    }
+    return { ok: true, json: async () => ({ data: { user: {
+      y0: { totalCommitContributions: 100, totalPullRequestContributions: 10 },
+      y1: { totalCommitContributions: 200, totalPullRequestContributions: 20 },
+      y2: { totalCommitContributions: 300, totalPullRequestContributions: 30 },
+      y3: { totalCommitContributions: 400, totalPullRequestContributions: 40 },
+    } } }) };
+  };
+  const act = await fetchLifetimeActivity("visitante", {
+    token: "token-de-teste", fetchImpl, now: new Date("2026-12-17T12:00:00Z"),
+  });
+  assert.deepEqual(
+    { commits: act.commits, prs: act.prs, issuesClosed: act.issuesClosed },
+    { commits: 1000, prs: 100, issuesClosed: 7 });
+  assert.equal(act.accountCreatedAt, "2023-06-15T12:00:00Z");
+  assert.equal(act.yearsQueried, 4);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].body.variables.closedQuery, "type:issue author:visitante is:closed");
+  assert.doesNotMatch(calls[0].body.variables.closedQuery, /closed:>=/);
+  assert.match(calls[1].body.query, /y0: contributionsCollection/);
+  assert.match(calls[1].body.query, /y3: contributionsCollection/);
+  assert.equal(calls[1].body.variables.from0, "2023-06-15T12:00:00.000Z");
+  assert.equal(calls[1].body.variables.to3, "2026-12-17T12:00:00.000Z");
+  // Nenhuma janela passa de um ano e elas não se sobrepõem.
+  const windows = lifetimeWindows("2023-06-15T12:00:00Z", new Date("2026-12-17T12:00:00Z"));
+  assert.equal(windows.length, 4);
+  for (let i = 0; i < windows.length; i++) {
+    const span = new Date(windows[i].to) - new Date(windows[i].from);
+    assert.ok(span <= 366 * 24 * 60 * 60 * 1000, `janela ${i}`);
+    if (i) assert.ok(new Date(windows[i].from) > new Date(windows[i - 1].to));
+  }
+});
+
+test("histórico inteiro sem token: fallback busca pública total", async () => {
+  const urls = [];
+  const totals = [1234, 56, 78];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (url.endsWith("/users/visitante")) {
+      return { ok: true, status: 200, json: async () => ({ created_at: "2020-01-01T00:00:00Z" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ total_count: totals.shift() }) };
+  };
+  const act = await fetchLifetimeActivity("visitante", { token: null, fetchImpl });
+  assert.deepEqual(
+    { commits: act.commits, prs: act.prs, issuesClosed: act.issuesClosed },
+    { commits: 1234, prs: 56, issuesClosed: 78 });
+  assert.equal(act.source, "rest-public-search-lifetime");
+  const queries = urls.slice(1).map((u) => decodeURIComponent(new URL(u).searchParams.get("q")));
+  assert.deepEqual(queries, [
+    "author:visitante",
+    "type:pr author:visitante",
+    "type:issue author:visitante is:closed",
+  ]);
+});
+
+test("batalha com poder de histórico inteiro resolve dentro do limite de turnos", () => {
+  for (const champPower of [1500, 100000, 1000000]) {
+    const r = simulateBattle({
+      owner: { login: "tarcisoferreiradev", stats: statsForChampion({ commits: champPower }) },
+      challenger: {
+        login: "visitante",
+        stats: statsForChallenger(
+          { commits: champPower * 10 + 5000, prs: 500, issuesClosed: 500 },
+          { commits: champPower }, "cavaleiro"),
+      },
+      weekKey: "2026-W51",
+    });
+    assert.ok(r.turns <= 60, `poder=${champPower} turnos=${r.turns}`);
+    assert.ok(r.ownerHpLeft === 0 || r.challengerHpLeft === 0);
+  }
+});
+
+test("textos falam histórico inteiro, não últimos 7 dias", () => {
+  for (const path of ["../README.md", "../.github/ISSUE_TEMPLATE/desafio.yml", "../package.json"]) {
+    const text = readFileSync(new URL(path, import.meta.url), "utf8");
+    assert.match(text, /histórico/, path);
+    assert.doesNotMatch(text, /últimos 7 dias|poder da semana|atividade da semana|commits da semana/i, path);
+  }
 });

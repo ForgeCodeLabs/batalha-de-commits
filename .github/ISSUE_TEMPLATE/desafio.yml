@@ -1,5 +1,5 @@
 name: ⚔️ Desafiar o campeão
-description: Escolha seu personagem 3D e batalhe. Seu poder vem de commits, PRs e issues fechadas dos últimos 7 dias.
+description: Escolha seu personagem 3D e batalhe. Seu poder vem de commits, PRs e issues fechadas de todo o histórico da sua conta.
 # O GitHub não preenche o autor no título do formulário. Ao abrir a Issue,
 # o workflow renomeia automaticamente para:
 # ⚔️ @campeão foi desafiado por @desafiante
@@ -13,7 +13,7 @@ body:
 
         Escolha **seu personagem** abaixo e envie a Issue. O título será
         atualizado automaticamente pelo robô para
-        **⚔️ @tarcisoferreiradev foi desafiado por @você**. Ele consulta sua atividade dos últimos 7 dias
+        **⚔️ @tarcisoferreiradev foi desafiado por @você**. Ele consulta todo o histórico da sua conta, desde a criação
         (**poder = commits + 4×PRs + 3×issues fechadas**), simula a batalha
         em turnos, comenta a luta animada e o resultado aqui e atualiza a
         vitrine. Se você vencer, entra para o ranking de vencedores.
@@ -59,7 +59,7 @@ body:
         <br clear="all">
 
         Os percentuais são aplicados sobre os stats base calculados do seu
-        poder da semana. A cor de cada personagem é presetada.
+        poder do histórico inteiro da sua conta. A cor de cada personagem é presetada.
 
         **Regras:** uma batalha por pessoa por dia. O desafiante é o autor
         desta Issue, então não adianta escrever o @ de outra pessoa.

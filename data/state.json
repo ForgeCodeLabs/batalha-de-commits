@@ -1,61 +1,12 @@
 {
-  "battles": 1,
-  "lastBattle": {
-    "date": "2026-12-17",
-    "challenger": {
-      "login": "tarxfzk",
-      "stats": {
-        "commits": 0,
-        "prs": 0,
-        "issuesClosed": 0,
-        "power": 0,
-        "rawPower": 0,
-        "effectivePower": 0,
-        "capped": false,
-        "classId": "berserker",
-        "className": "Berserker",
-        "visualName": "Berserker Vermelho",
-        "color": "#f87171",
-        "level": 1,
-        "hp": 105,
-        "atk": 14,
-        "def": 3,
-        "critChance": 0.13,
-        "dodge": 0.02
-      }
-    },
-    "challengerWon": false,
-    "turns": 2,
-    "ownerHpLeft": 786,
-    "challengerHpLeft": 0,
-    "winner": "tarcisoferreiradev"
-  },
-  "lastBattleByUser": {
-    "tarxfzk": "2026-12-17"
-  },
+  "battles": 0,
+  "lastBattle": null,
+  "lastBattleByUser": {},
   "owner": {
     "login": "tarcisoferreiradev",
-    "stats": {
-      "commits": 61,
-      "prs": 11,
-      "issuesClosed": 1,
-      "power": 108,
-      "rawPower": 108,
-      "effectivePower": 108,
-      "capped": false,
-      "classId": "guardiao-midnight",
-      "className": "Guardião Midnight",
-      "visualName": "Guardião Midnight",
-      "color": "#a78bfa",
-      "level": 16,
-      "hp": 798,
-      "atk": 112,
-      "def": 39,
-      "critChance": 0.44599999999999995,
-      "dodge": 0.12
-    }
+    "stats": null
   },
   "ranking": [],
-  "statsSource": "graphql-contributions",
-  "updatedAt": "2026-12-17T20:55:25.461Z"
+  "statsSource": null,
+  "updatedAt": null
 }

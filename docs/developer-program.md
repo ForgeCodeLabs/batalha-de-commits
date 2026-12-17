@@ -37,7 +37,7 @@ um app vazio.
 
 1. **Criar o repositório** público `ForgeCodeLabs/batalha-de-commits` e subir
    este código (branch `main`). Descrição sugerida:
-   “Mini-RPG assíncrono na vitrine do GitHub: HP e ataque vêm dos commits da semana.”
+   “Mini-RPG assíncrono na vitrine do GitHub: HP e ataque vêm de todo o histórico da conta.”
 2. **Rodar o workflow uma vez** manualmente (Actions → Batalha de Commits →
    Run workflow) para preencher os stats reais do campeão e gerar o
    `assets/batalha.svg` definitivo. Conferir o commit do bot.
@@ -51,7 +51,7 @@ um app vazio.
    settings → GitHub Apps → New GitHub App:
    - Nome: `Batalha de Commits` (se ocupado, `Batalha de Commits Forge`).
    - Homepage URL: `https://github.com/ForgeCodeLabs/batalha-de-commits`
-   - Descrição: “Mini-RPG assíncrono: batalhe contra o campeão usando seus commits da semana.”
+   - Descrição: “Mini-RPG assíncrono: batalhe contra o campeão usando todo o histórico da sua conta.”
    - Webhook: pode ficar **inativo** nesta versão (o gatilho é o GitHub
      Actions). Ativar só quando houver servidor próprio recebendo eventos.
    - Permissões do repositório: **Issues: Read and write**,

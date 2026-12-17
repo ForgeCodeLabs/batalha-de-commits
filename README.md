@@ -5,7 +5,7 @@ Mini-RPG assíncrono (PvP com visitantes) para a vitrine do GitHub de
 organização open source [ForgeCodeLabs](https://github.com/ForgeCodeLabs).
 
 Quem visita o perfil vê o **Guardião Midnight**, personagem exclusivo do
-campeão, cujo poder vem da atividade dos últimos 7 dias, e pode clicar em
+campeão, cujo poder vem de todo o histórico da conta, desde a criação, e pode clicar em
 **“Desafiar com meu GitHub”**. O clique abre uma Issue neste repositório onde
 o visitante escolhe a classe dele; um GitHub Action consulta a atividade do
 visitante, simula a batalha turno a turno, comenta o resultado na Issue,
@@ -35,10 +35,13 @@ visitantes que já derrotaram o campeão**.
    **Guardião Midnight** (Midnight Purple + dourado, duas espadas e magia)
    não aparece na lista: é o personagem exclusivo de @tarcisoferreiradev,
    e o código recusa esse personagem para qualquer outro login.
-4. `src/cli.mjs battle <login>` consulta a atividade dos últimos 7 dias dos
-   dois lutadores: commits e PRs via GraphQL `contributionsCollection`,
-   issues fechadas via GraphQL `search`; sem token, fallback para eventos
-   públicos (`PushEvent`, `PullRequestEvent`, `IssuesEvent`).
+4. `src/cli.mjs battle <login>` consulta todo o histórico dos dois
+   lutadores, desde a criação de cada conta: commits e PRs somando o
+   GraphQL `contributionsCollection` em janelas anuais (a API aceita no
+   máximo um ano por consulta) e o total de issues de autoria do usuário
+   já fechadas via GraphQL `search`. Sem token, o fallback usa a busca
+   pública do GitHub para commits, PRs e issues fechadas de todo o
+   histórico público indexado.
 5. A batalha é simulada com RNG determinístico semeado pela semana, pelos
    logins, pelo poder e pela classe: a mesma luta sempre tem o mesmo resultado.
 6. O Action commita `data/state.json` + `assets/batalha.svg`, comenta o
@@ -50,7 +53,7 @@ campeão não pode desafiar a si mesmo.
 
 ## Poder e stats
 
-O poder da semana soma **três atividades**, não só commits:
+O poder do histórico inteiro soma **três atividades**, não só commits:
 
 ```
 poder = commits + 4×PRs + 3×issues fechadas
@@ -59,14 +62,19 @@ poder = commits + 4×PRs + 3×issues fechadas
 | Stat base | Fórmula (p = poder efetivo) |
 |---|---|
 | Nível | `1 + ⌊√p⌋` |
-| HP | `100 + p × 4` |
-| ATK | `12 + round(√p × 6)` |
-| DEF | `4 + round(√p × 2)` |
-| Crítico | `min(35%, 8% + p × 0,2%)`, dano ×1,8 |
+| HP | `100 + round(√p × 18)` |
+| ATK | `12 + round(√p × 3,5)` |
+| DEF | `4 + round(√p × 1,1)` |
+| Crítico | `min(35%, 8% + log10(1+p) × 2,5 p.p.)`, dano ×1,8 |
+
+HP, ATK e DEF crescem com a raiz quadrada do poder para o histórico
+inteiro de contas antigas não gerar números absurdos nem batalhas
+intermináveis: quem tem muito mais histórico continua bem mais forte,
+mas a luta segue resolvendo em poucos turnos.
 
 O desafiante aplica o perfil da classe sobre a base. O campeão aplica o
-**bônus do Guardião Midnight**: HP ×1,35 + 80 (mín. 300), ATK ×1,35 + 12
-(mín. 50), DEF ×1,35 + 5 (mín. 20), crítico +15 p.p. (mín. 27%, máx. 45%),
+**bônus do Guardião Midnight**: HP ×1,35 + 20 (mín. 200), ATK ×1,35 + 3
+(mín. 38), DEF ×1,35 + 5 (mín. 15), crítico +15 p.p. (mín. 27%, máx. 45%),
 esquiva 12% e +5 níveis.
 
 ### Garantia do campeão
@@ -74,13 +82,14 @@ esquiva 12% e +5 níveis.
 O poder efetivo do desafiante tem **teto suave**: nunca passa de
 `1,1× o poder do campeão + 15`. Teto + bônus garantem o campeão com HP, ATK,
 DEF, crítico e esquiva maiores que qualquer classe desafiante, **mesmo se o
-desafiante tiver muito mais commits, PRs e issues na semana** (provado por
-varredura em `test/battle.test.mjs`, poder do campeão de 0 a 2000).
+desafiante tiver muito mais commits, PRs e issues em todo o histórico**
+(provado por varredura em `test/battle.test.mjs`, poder do campeão de 0
+a 1.000.000).
 
 Não é invencível absoluto: o desafiante ataca primeiro e crítico, esquiva e
-variância de dano ainda permitem uma zebra rara (medido em simulação:
-Berserker gigante vence ~2–5% das lutas; as outras classes, menos). É essa
-zebra que mantém o ranking de vencedores possível.
+variância de dano ainda permitem uma zebra rara, na casa de poucos por
+cento nas simulações, dependendo da classe e do tamanho do histórico. É
+essa zebra que mantém o ranking de vencedores possível.
 
 Golpes têm nomes como *Force Push*, *Deploy de Sexta* e *Code Review Fatal*.
 
