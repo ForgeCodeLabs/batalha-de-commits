@@ -48,8 +48,8 @@ visitantes que já derrotaram o campeão**.
    resultado na Issue e a fecha. Vencedores entram no ranking do SVG.
 7. Um cron diário atualiza os stats do campeão mesmo sem batalhas.
 
-Regras: uma batalha por pessoa por dia (cooldown em `data/state.json`); o
-campeão não pode desafiar a si mesmo.
+Regras: a mesma pessoa pode batalhar várias vezes por dia, sem limite
+diário; o campeão não pode desafiar a si mesmo.
 
 ## Poder e stats
 

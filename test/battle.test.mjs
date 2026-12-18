@@ -11,7 +11,7 @@ import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
 
 const freshState = () => ({
   owner: { login: "tarcisoferreiradev", stats: null },
-  updatedAt: null, battles: 0, lastBattle: null, lastBattleByUser: {}, ranking: [],
+  updatedAt: null, battles: 0, lastBattle: null, ranking: [],
 });
 
 test("auto-desafio é recusa clara, sem exceção (Issue #3)", () => {
@@ -136,8 +136,9 @@ test("alguém sempre vence e o perdedor termina com 0 HP", () => {
   assert.equal(r.challengerWon, r.winner === "visitante");
 });
 
-test("applyBattle registra cooldown, classe, última batalha e ranking só de vencedores", () => {
+test("applyBattle registra classe, última batalha e ranking só de vencedores", () => {
   const state = freshState();
+  state.lastBattleByUser = { visitante: "2026-12-17" }; // legado removido
   const now = new Date("2026-12-17T12:00:00Z");
   const r1 = applyBattle(state, {
     challengerLogin: "visitante",
@@ -148,10 +149,33 @@ test("applyBattle registra cooldown, classe, última batalha e ranking só de ve
   assert.equal(state.lastBattle.challenger.stats.className, "Mago");
   assert.equal(state.lastBattle.challenger.stats.color, CLASSES.mago.color);
   assert.equal(state.owner.stats.className, "Guardião Midnight");
-  assert.equal(state.lastBattleByUser["visitante"], "2026-12-17");
+  assert.equal(state.lastBattleByUser, undefined);
   assert.equal(state.battles, 1);
   if (r1.challengerWon) assert.equal(state.ranking[0].login, "visitante");
   else assert.equal(state.ranking.length, 0);
+});
+
+test("mesma pessoa pode batalhar várias vezes no mesmo dia, sem limite diário", () => {
+  const state = freshState();
+  const now = new Date("2026-12-18T12:00:00Z");
+  const args = {
+    challengerLogin: "visitante",
+    ownerActivity: { commits: 42, prs: 6, issuesClosed: 3 },
+    challengerActivity: { commits: 57, prs: 4, issuesClosed: 2 },
+    now,
+  };
+  for (const challengerClass of ["mago", "arqueiro", "berserker"]) {
+    applyBattle(state, { ...args, challengerClass });
+  }
+  assert.equal(state.battles, 3);
+  assert.equal(state.lastBattle.challenger.stats.className, "Berserker");
+  assert.equal(state.lastBattleByUser, undefined);
+
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
+  const cli = readFileSync(new URL("../src/cli.mjs", import.meta.url), "utf8");
+  for (const text of [readme, tpl]) assert.match(text, /várias vezes por dia, sem limite\s+diário/);
+  assert.doesNotMatch(`${readme}\n${tpl}\n${cli}`, /uma batalha por pessoa por dia|já batalhou hoje|Volte amanhã|Tente de novo amanhã/);
 });
 
 test("comentário da Issue traz as três atividades, classes e vencedor", () => {

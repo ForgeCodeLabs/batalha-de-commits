@@ -61,8 +61,9 @@ body:
         Os percentuais são aplicados sobre os stats base calculados do seu
         poder do histórico público inteiro da sua conta. A cor de cada personagem é presetada.
 
-        **Regras:** uma batalha por pessoa por dia. O desafiante é o autor
-        desta Issue, então não adianta escrever o @ de outra pessoa.
+        **Regras:** você pode batalhar várias vezes por dia, sem limite
+        diário. O desafiante é o autor desta Issue, então não adianta
+        escrever o @ de outra pessoa.
 
         > **⚠️ Limites dos stats:** o robô lê só o histórico público que a API do
         > GitHub expõe para ele, não tudo que você já fez. Atividade em

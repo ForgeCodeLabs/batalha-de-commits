@@ -79,7 +79,7 @@ export function applyBattle(state, {
     winner: result.winner,
   };
   state.battles = (state.battles ?? 0) + 1;
-  state.lastBattleByUser = { ...(state.lastBattleByUser ?? {}), [challengerLogin.toLowerCase()]: date };
+  delete state.lastBattleByUser; // legado do antigo limite diário, removido
   if (result.challengerWon) {
     const ranking = state.ranking ?? [];
     const entry = ranking.find((r) => r.login.toLowerCase() === challengerLogin.toLowerCase());
@@ -122,7 +122,7 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     `**Vencedor: @${result.winner}** em ${result.turns} turnos.`,
     result.challengerWon
       ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
-      : `O campeão defendeu a vitrine. Tente de novo amanhã, com outro personagem.`,
+      : `O campeão defendeu a vitrine. Pode tentar de novo agora, inclusive com outro personagem.`,
     ``,
     `<details><summary>Últimos turnos</summary>`,
     ``, ...lines, ``, `</details>`,
@@ -155,7 +155,7 @@ async function main() {
     }, null, 2) + "\n");
     const fresh = {
       owner: { login: cfg.championLogin, stats: null }, updatedAt: null,
-      battles: 0, lastBattle: null, lastBattleByUser: {}, ranking: [], statsSource: null,
+      battles: 0, lastBattle: null, ranking: [], statsSource: null,
     };
     saveState(fresh);
     console.log(`Configurado: campeão @${cfg.championLogin} com ${cfg.character.visualName}.` +
@@ -221,12 +221,7 @@ async function main() {
       process.exitCode = 3; // sinal para o workflow só comentar e fechar
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
-    if (state.lastBattleByUser?.[login.toLowerCase()] === today) {
-      console.log(`@${login} já batalhou hoje. Volte amanhã para uma nova luta. ⚔️`);
-      process.exitCode = 3; // sinal para o workflow só comentar e fechar
-      return;
-    }
+    // Sem limite diário: a mesma pessoa pode batalhar várias vezes por dia.
     // Classe: argumento explícito ou dropdown da Issue (env ISSUE_BODY).
     const challengerClass = classArg ?? classFromIssueBody(process.env.ISSUE_BODY).id;
     const [ownerAct, chalAct] = await Promise.all([
