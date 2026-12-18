@@ -1,16 +1,16 @@
 {
-  "battles": 1,
+  "battles": 2,
   "lastBattle": {
-    "date": "2026-12-17",
-    "issueNumber": 5,
+    "date": "2026-12-18",
+    "issueNumber": 6,
     "log": [
       {
         "turn": 1,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Code Review Fatal",
-        "damage": 4,
-        "crit": false,
+        "move": "Deploy de Sexta",
+        "damage": 13,
+        "crit": true,
         "dodged": false,
         "defenderHpLeft": 583
       },
@@ -18,48 +18,48 @@
         "turn": 2,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Commit Crítico",
-        "damage": 44,
+        "move": "Merge Perfeito",
+        "damage": 53,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 80
+        "defenderHpLeft": 98
       },
       {
         "turn": 3,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Force Push",
-        "damage": 6,
-        "crit": true,
+        "move": "Hotfix Relâmpago",
+        "damage": 7,
+        "crit": false,
         "dodged": false,
-        "defenderHpLeft": 577
+        "defenderHpLeft": 576
       },
       {
         "turn": 4,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Hotfix Relâmpago",
-        "damage": 44,
-        "crit": false,
+        "move": "Commit Crítico",
+        "damage": 53,
+        "crit": true,
         "dodged": false,
-        "defenderHpLeft": 36
+        "defenderHpLeft": 45
       },
       {
         "turn": 5,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Esquiva",
-        "damage": 0,
-        "crit": false,
-        "dodged": true,
-        "defenderHpLeft": 577
+        "move": "Refactor Brutal",
+        "damage": 13,
+        "crit": true,
+        "dodged": false,
+        "defenderHpLeft": 563
       },
       {
         "turn": 6,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
         "move": "Code Review Fatal",
-        "damage": 44,
+        "damage": 53,
         "crit": false,
         "dodged": false,
         "defenderHpLeft": 0
@@ -70,57 +70,57 @@
       "stats": {
         "commits": 0,
         "prs": 0,
-        "issuesClosed": 1,
-        "contributions": 1,
-        "power": 3,
-        "rawPower": 3,
-        "effectivePower": 3,
+        "issuesClosed": 2,
+        "contributions": 2,
+        "power": 6,
+        "rawPower": 6,
+        "effectivePower": 6,
         "capped": false,
-        "classId": "arqueiro",
-        "className": "Arqueiro",
-        "visualName": "Arqueiro Verde",
-        "color": "#4ade80",
-        "level": 2,
-        "hp": 124,
-        "atk": 19,
+        "classId": "berserker",
+        "className": "Berserker",
+        "visualName": "Berserker Vermelho",
+        "color": "#f87171",
+        "level": 3,
+        "hp": 151,
+        "atk": 25,
         "def": 5,
-        "critChance": 0.13505149978319905,
-        "dodge": 0.1
+        "critChance": 0.1511274510003564,
+        "dodge": 0.02
       }
     },
     "challengerWon": false,
     "turns": 6,
-    "ownerHpLeft": 577,
+    "ownerHpLeft": 563,
     "challengerHpLeft": 0,
     "winner": "tarcisoferreiradev"
   },
   "lastBattleByUser": {
-    "tarxfzk": "2026-12-17"
+    "tarxfzk": "2026-12-18"
   },
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 255,
+      "commits": 270,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 271,
-      "power": 316,
-      "rawPower": 316,
-      "effectivePower": 316,
+      "contributions": 286,
+      "power": 331,
+      "rawPower": 331,
+      "effectivePower": 331,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
-      "level": 23,
-      "hp": 587,
-      "atk": 103,
+      "level": 24,
+      "hp": 596,
+      "atk": 106,
       "def": 37,
-      "critChance": 0.2925264815554438,
+      "critChance": 0.29302845209260087,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-17T12:00:00.000Z"
+  "updatedAt": "2026-12-18T17:25:21.110Z"
 }
