@@ -101,7 +101,7 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     l.dodged
       ? `- Turno ${l.turn}: @${l.defender} **esquiva** do golpe de @${l.attacker}`
       : `- Turno ${l.turn}: @${l.attacker} usa **${l.move}**${l.crit ? " (CRÍTICO!)" : ""} — ${l.damage} de dano, @${l.defender} fica com ${l.defenderHpLeft} HP`);
-  const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/${battleSvgPath(issueNumber)}`;
+  const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/${battleSvgPath(issueNumber)}?v=luta-completa`;
   const profileUrl = `https://github.com/${cfg.championLogin}#-batalha-de-commits`;
   return [
     `## ⚔️ A luta`,

@@ -7,7 +7,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { damageForHit } from "./battle.mjs";
 
 const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const ASSETS = join(ASSETS_DIR, "personagens");
@@ -35,26 +34,100 @@ function arenaDataUri() {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function hpBar(x, y, w, hpLeft, hpMax, color, side = "", turn = null) {
-  const pct = hpMax > 0 ? Math.max(0, Math.min(1, hpLeft / hpMax)) : 0;
-  const fillWidth = turn ? w : Math.round(w * pct);
-  const texts = turn
-    ? `<text class="hp-text hp-before-${side}" x="${x + w / 2}" y="${y + 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">HP ${turn.start}/${hpMax}</text>
-  <text class="hp-text hp-after-${side}" x="${x + w / 2}" y="${y + 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" opacity="0">HP ${turn.end}/${hpMax}</text>`
-    : `<text x="${x + w / 2}" y="${y + 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">HP ${hpLeft}/${hpMax}</text>`;
+function hpBar(x, y, w, hpLeft, hpMax, color, side = "", timeline = null) {
+  const stages = timeline?.stages ?? [hpLeft];
+  const pct = (hp) => hpMax > 0 ? Math.max(0, Math.min(1, hp / hpMax)) : 0;
+  const texts = stages.map((hp, i) =>
+    `<text class="hp-text hp-stage-${side}-${i}" x="${x + w / 2}" y="${y + 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" opacity="${i === stages.length - 1 ? 1 : 0}">HP ${hp}/${hpMax}</text>`).join("\n  ");
   return `<g class="hp ${side}"><rect x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="#1b1030"/>
-  <rect class="hp-fill" x="${x}" y="${y}" width="${fillWidth}" height="14" rx="7" fill="${color}"${turn ? ` style="transform:scaleX(${Number(turn.startPct.toFixed(3))})"` : ""}/>
+  <rect class="hp-fill" x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="${color}" style="transform:scaleX(${Number(pct(stages.at(-1)).toFixed(3))})"/>
   <rect class="hp-flash" x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="#fff" opacity="0"/>
   ${texts}</g>`;
 }
 
-// Um turno ilustrativo por lado: a barra começa cheia o bastante para a
-// descida ficar visível e cai exatamente o dano exibido; no fim do loop
-// ela recarrega para a próxima rodada da animação.
-function turnHp(hpLeft, hpMax, damage) {
-  const start = Math.max(Math.min(hpMax, hpLeft + damage), Math.round(hpMax * 0.8));
-  const end = Math.max(0, start - damage);
-  return { start, end, damage: start - end, startPct: hpMax ? start / hpMax : 0, endPct: hpMax ? end / hpMax : 0 };
+// Timeline completa da luta: começa com os dois de HP cheio, reproduz
+// TODOS os turnos do log na ordem, HP só desce (nunca recarrega no meio),
+// pausa no vencedor e só então o loop recomeça do HP cheio.
+function battleTimeline(last, ownerLogin, ownerHp, chalHp) {
+  const log = last?.log ?? [];
+  const intro = 0.9, turnDur = 1.15, finalPause = 2.4;
+  const duration = intro + Math.max(1, log.length) * turnDur + finalPause;
+  const at = (sec) => Number((sec / duration * 100).toFixed(3));
+  const champStages = [ownerHp], chalStages = [chalHp];
+  for (const e of log) {
+    if (e.defender === ownerLogin) champStages.push(e.defenderHpLeft);
+    else chalStages.push(e.defenderHpLeft);
+  }
+  // Estágios alinhados por turno: índice i = HP após i turnos.
+  const champByTurn = [ownerHp], chalByTurn = [chalHp];
+  for (const e of log) {
+    champByTurn.push(e.defender === ownerLogin ? e.defenderHpLeft : champByTurn.at(-1));
+    chalByTurn.push(e.defender === ownerLogin ? chalByTurn.at(-1) : e.defenderHpLeft);
+  }
+  return { log, intro, turnDur, finalPause, duration, at,
+    champ: { stages: champByTurn, max: ownerHp },
+    chal: { stages: chalByTurn, max: chalHp },
+    winner: last?.winner ?? null };
+}
+
+function timelineCss(tl) {
+  if (!tl.log.length) return "";
+  const { at, intro, turnDur, duration } = tl;
+  const endFight = intro + tl.log.length * turnDur;
+  const pct = (hp, max) => Number(Math.max(0, Math.min(1, max ? hp / max : 0)).toFixed(3));
+  const hpKf = (name, side) => {
+    const frames = side.stages.map((hp, i) => {
+      const t = i === 0 ? 0 : intro + i * turnDur - 0.25;
+      return `${at(t)}%{transform:scaleX(${pct(hp, side.max)})}`;
+    });
+    frames.push(`100%{transform:scaleX(${pct(side.stages.at(-1), side.max)})}`);
+    return `@keyframes ${name}{${frames.join("")}}`;
+  };
+  const stageKf = (sideName, side) => side.stages.map((_, i) => {
+    const start = i === 0 ? 0 : intro + i * turnDur - 0.25;
+    const end = i === side.stages.length - 1 ? duration : intro + (i + 1) * turnDur - 0.25;
+    return `.hp-stage-${sideName}-${i}{animation:hpStage-${sideName}-${i} ${duration}s linear infinite}
+    @keyframes hpStage-${sideName}-${i}{0%,${at(start)}%{opacity:${i === 0 ? 1 : 0}}${i === 0 ? "" : `${at(start + 0.01)}%{opacity:1}`}${at(end)}%{opacity:1}${end >= duration ? "" : `${at(end + 0.01)}%,100%{opacity:0}`}}`;
+  }).join("\n    ");
+  const charKf = (name, isChamp) => {
+    const frames = [`0%{transform:translate(0,0) rotate(0deg);opacity:1}`];
+    tl.log.forEach((e, i) => {
+      const t0 = intro + i * turnDur, atk = (e.attacker === tl.ownerLogin) === isChamp;
+      const dir = isChamp ? 1 : -1;
+      frames.push(`${at(t0)}%{transform:translate(0,0) rotate(0deg);opacity:1}`);
+      if (atk) frames.push(`${at(t0 + 0.45)}%{transform:translate(${34 * dir}px,-4px) rotate(${4 * dir}deg);opacity:1}`);
+      else if (!e.dodged) frames.push(`${at(t0 + 0.65)}%{transform:translate(${8 * dir}px,1px) rotate(${2.5 * dir}deg);opacity:1}`);
+      frames.push(`${at(t0 + turnDur - 0.15)}%{transform:translate(0,0) rotate(0deg);opacity:1}`);
+    });
+    const loser = tl.winner && ((tl.winner === tl.ownerLogin) !== isChamp);
+    frames.push(`${at(endFight)}%{transform:translate(0,0);opacity:1}`);
+    frames.push(`${at(endFight + 0.5)}%,100%{transform:translate(0,${loser ? 10 : -6}px);opacity:${loser ? 0.35 : 1}}`);
+    return `@keyframes ${name}{${frames.join("")}}`;
+  };
+  const turnFx = tl.log.map((e, i) => {
+    const t0 = intro + i * turnDur, champAtk = e.attacker === tl.ownerLogin;
+    const from = champAtk ? 348 : 552, to = champAtk ? 552 : 348;
+    return `.proj-turn-${i}{animation:projTurn${i} ${duration}s ease-in infinite}
+    @keyframes projTurn${i}{0%,${at(t0 + 0.15)}%{opacity:0;transform:translate(${from}px,245px)}${at(t0 + 0.4)}%{opacity:1;transform:translate(450px,240px)}${at(t0 + 0.65)}%{opacity:${e.dodged ? 0.25 : 1};transform:translate(${to}px,245px)}${at(t0 + 0.8)}%,100%{opacity:0;transform:translate(${to}px,245px)}}
+    .damage-turn-${i}{animation:damageTurn${i} ${duration}s ease-out infinite}
+    @keyframes damageTurn${i}{0%,${at(t0 + 0.6)}%{opacity:0;transform:translateY(10px) scale(.8)}${at(t0 + 0.78)}%{opacity:1;transform:translateY(0) scale(1.12)}${at(t0 + 1.05)}%{opacity:1;transform:translateY(-16px) scale(1)}${at(t0 + turnDur + 0.35)}%,100%{opacity:0;transform:translateY(-38px) scale(1)}}`;
+  }).join("\n    ");
+  return `
+    .champion.fighting{animation:championTurn ${duration}s ease-in-out infinite}
+    ${charKf("championTurn", true)}
+    .challenger.fighting{animation:challengerTurn ${duration}s ease-in-out infinite;animation-delay:0s}
+    ${charKf("challengerTurn", false)}
+    .hp-champ .hp-fill{animation:hpBarChamp ${duration}s ease-in-out infinite}
+    ${hpKf("hpBarChamp", tl.champ)}
+    .hp-chal .hp-fill{animation:hpBarChal ${duration}s ease-in-out infinite}
+    ${hpKf("hpBarChal", tl.chal)}
+    ${stageKf("hp-champ", tl.champ)}
+    ${stageKf("hp-chal", tl.chal)}
+    ${turnFx}
+    .winner-banner{animation:winnerBanner ${duration}s ease-out infinite}
+    @keyframes winnerBanner{0%,${at(endFight)}%{opacity:0;transform:translateY(12px) scale(.85)}${at(endFight + 0.45)}%,100%{opacity:1;transform:translateY(0) scale(1)}}
+    .vs{animation:vsFight ${duration}s ease-in-out infinite}
+    @keyframes vsFight{0%,${at(endFight)}%{opacity:1}${at(endFight + 0.45)}%,100%{opacity:0}}`;
 }
 
 function warrior(cx, cy, accent, flip = false) {
@@ -87,16 +160,16 @@ function characterImage(cx, baseY, classId, height, accent, flip = false, champi
   return `<g class="${cls}">${body}</g>`;
 }
 
-// Luta em turnos simples (loop de 7,2s): pausa idle, campeão ataca e o dano
-// sobe sobre o desafiante enquanto o HP dele desce; pausa; desafiante ataca
-// com dano menor e o HP do campeão desce um pouco; pausa e recarrega.
-function combatEffects(chalColor, champDamage, chalDamage, champColor = "#a855f7") {
-  return `<g class="combat">
-    <g class="projectile proj-champ" opacity="0"><circle r="11" fill="${champColor}" opacity=".55"/><circle r="7" fill="${champColor}"/><circle r="3" fill="#fff"/></g>
-    <text class="damage damage-chal" x="632" y="150" text-anchor="middle" font-size="30" font-weight="900" fill="#fda4af" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${champDamage}</text>
-    <g class="projectile proj-chal" opacity="0"><circle r="10" fill="${chalColor}" opacity=".55"/><circle r="6" fill="${chalColor}"/><circle r="2.5" fill="#fff"/></g>
-    <text class="damage damage-champ" x="268" y="150" text-anchor="middle" font-size="24" font-weight="900" fill="#fcd34d" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">-${chalDamage}</text>
-  </g>`;
+// Um projétil + número de dano por turno do log (luta completa).
+function combatEffects(tl, chalColor, champColor = "#a855f7") {
+  const items = tl.log.map((e, i) => {
+    const champAtk = e.attacker === tl.ownerLogin;
+    const x = champAtk ? 632 : 268;
+    const label = e.dodged ? "ESQUIVA" : `-${e.damage}${e.crit ? "!" : ""}`;
+    return `<g class="projectile proj-turn-${i}" opacity="0"><circle r="11" fill="${champAtk ? champColor : chalColor}" opacity=".55"/><circle r="7" fill="${champAtk ? champColor : chalColor}"/><circle r="3" fill="#fff"/></g>
+    <text class="damage damage-turn-${i}" x="${x}" y="150" text-anchor="middle" font-size="${e.dodged ? 20 : 30}" font-weight="900" fill="${champAtk ? "#fda4af" : "#fcd34d"}" stroke="#12082b" stroke-width="5" paint-order="stroke" opacity="0">${label}</text>`;
+  }).join("\n    ");
+  return `<g class="combat">\n    ${items}\n  </g>`;
 }
 
 // Arena Midnight Purple atrás dos lutadores, CENTRALIZADA no card: no PNG
@@ -175,21 +248,14 @@ export function renderSvg(state, { mock = false } = {}) {
 
   // Cor do desafiante é a cor PRESETADA da classe escolhida na Issue.
   const chalColor = chal?.stats.color ?? "#5b4a8a";
-  // Dano exibido vem do log real da batalha (ataque de cada lado).
-  const log = last?.log ?? [];
-  const lastHit = (login) => [...log].reverse().find((e) => e.attacker === login && e.damage > 0)?.damage;
-  const champDamageRaw = chal && ownerStats ? (lastHit(o.login) ?? damageForHit({ atk: ownerStats.atk, def: chal.stats.def, defenderHp: chal.stats.hp })) : 0;
-  const chalDamageRaw = chal && ownerStats ? (lastHit(chal.login) ?? damageForHit({ atk: chal.stats.atk, def: ownerStats.def, defenderHp: ownerStats.hp })) : 0;
-  const chalTurn = chal ? turnHp(last.challengerHpLeft, chal.stats.hp, champDamageRaw) : null;
-  const champTurn = chal && ownerStats ? turnHp(last.ownerHpLeft, ownerStats.hp, chalDamageRaw) : null;
-  const f3 = (v) => Number(v.toFixed(3));
+  const tl = chal && ownerStats ? { ...battleTimeline(last, o.login, ownerStats.hp, chal.stats.hp), ownerLogin: o.login } : null;
   // Composição simétrica em torno do centro do card/arena (x=450):
   // campeão em x=268 e desafiante em x=632 (±182), os dois com a base
   // (pés/disco do render) em y=342 sobre o chão da arena, HP logo abaixo.
   const chalBlock = chal
     ? `${characterImage(632, 342, chal.stats.classId ?? "cavaleiro", 164, chalColor, true, false, true)}
        <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(chal.login)}</text><text x="632" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="${chalColor}">${esc(chal.stats.className ?? "")}</text>
-       ${hpBar(542, 350, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", chalTurn)}`
+       ${hpBar(542, 350, 180, last.challengerHpLeft, chal.stats.hp, chalColor, "hp-chal", tl?.chal)}`
     : `${characterImage(632, 342, "cavaleiro", 164, "#5b4a8a", true)}
        <text x="632" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#9d8fd0">?</text>`;
 
@@ -228,58 +294,17 @@ export function renderSvg(state, { mock = false } = {}) {
     .champion{animation-name:bobChampion}
     @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
     @keyframes bobChampion{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.01)}}
-    .champion.fighting{animation:championTurn 7.2s ease-in-out infinite}
-    @keyframes championTurn{
-      0%,14%{transform:translate(0,0) rotate(0deg)}
-      18%{transform:translate(20px,-4px) rotate(2.5deg)}
-      22%{transform:translate(34px,0) rotate(4deg)}
-      28%,46%{transform:translate(0,0) rotate(0deg)}
-      54%{transform:translate(-6px,1px) rotate(-2deg)}
-      57%{transform:translate(3px,0) rotate(1deg)}
-      60%,100%{transform:translate(0,0) rotate(0deg)}}
-    .challenger.fighting{animation:challengerTurn 7.2s ease-in-out infinite;animation-delay:0s}
-    @keyframes challengerTurn{
-      0%,14%{transform:translate(0,0) rotate(0deg)}
-      22%{transform:translate(8px,1px) rotate(2.5deg)}
-      25%{transform:translate(3px,0) rotate(-1.5deg)}
-      28%,46%{transform:translate(0,0) rotate(0deg)}
-      50%{transform:translate(-18px,-4px) rotate(-2.5deg)}
-      54%{transform:translate(-30px,0) rotate(-4deg)}
-      60%,100%{transform:translate(0,0) rotate(0deg)}}
     .projectile{transform-box:view-box;transform-origin:0 0}
-    .proj-champ{animation:projChamp 7.2s ease-in infinite}
-    @keyframes projChamp{0%,16%{opacity:0;transform:translate(348px,245px)}19%{opacity:1;transform:translate(450px,240px)}22%{opacity:1;transform:translate(552px,245px)}24%,100%{opacity:0;transform:translate(564px,245px)}}
-    .proj-chal{animation:projChal 7.2s ease-in infinite}
-    @keyframes projChal{0%,48%{opacity:0;transform:translate(552px,245px)}51%{opacity:1;transform:translate(450px,240px)}54%{opacity:1;transform:translate(348px,245px)}56%,100%{opacity:0;transform:translate(336px,245px)}}
     .damage{transform-box:fill-box;transform-origin:center}
-    .damage-chal{animation:damageChal 7.2s ease-out infinite}
-    @keyframes damageChal{0%,21%{opacity:0;transform:translateY(10px) scale(.8)}24%{opacity:1;transform:translateY(0) scale(1.12)}28%{opacity:1;transform:translateY(-14px) scale(1)}38%,100%{opacity:0;transform:translateY(-36px) scale(1)}}
-    .damage-champ{animation:damageChamp 7.2s ease-out infinite}
-    @keyframes damageChamp{0%,53%{opacity:0;transform:translateY(10px) scale(.8)}56%{opacity:1;transform:translateY(0) scale(1.1)}60%{opacity:1;transform:translateY(-12px) scale(1)}70%,100%{opacity:0;transform:translateY(-32px) scale(1)}}
     .hp-fill{transform-box:fill-box;transform-origin:0 50%}
-    .hp-chal .hp-fill{animation:hpBarChal 7.2s ease-in-out infinite}
-    @keyframes hpBarChal{0%,22%{transform:scaleX(${chalTurn ? f3(chalTurn.startPct) : 1})}32%,88%{transform:scaleX(${chalTurn ? f3(chalTurn.endPct) : 1})}100%{transform:scaleX(${chalTurn ? f3(chalTurn.startPct) : 1})}}
-    .hp-champ .hp-fill{animation:hpBarChamp 7.2s ease-in-out infinite}
-    @keyframes hpBarChamp{0%,54%{transform:scaleX(${champTurn ? f3(champTurn.startPct) : 1})}63%,88%{transform:scaleX(${champTurn ? f3(champTurn.endPct) : 1})}100%{transform:scaleX(${champTurn ? f3(champTurn.startPct) : 1})}}
-    .hp-before-hp-chal{animation:hpBeforeChal 7.2s linear infinite}
-    @keyframes hpBeforeChal{0%,25%{opacity:1}30%,92%{opacity:0}97%,100%{opacity:1}}
-    .hp-after-hp-chal{animation:hpAfterChal 7.2s linear infinite}
-    @keyframes hpAfterChal{0%,25%{opacity:0}30%,92%{opacity:1}97%,100%{opacity:0}}
-    .hp-before-hp-champ{animation:hpBeforeChamp 7.2s linear infinite}
-    @keyframes hpBeforeChamp{0%,57%{opacity:1}61%,92%{opacity:0}97%,100%{opacity:1}}
-    .hp-after-hp-champ{animation:hpAfterChamp 7.2s linear infinite}
-    @keyframes hpAfterChamp{0%,57%{opacity:0}61%,92%{opacity:1}97%,100%{opacity:0}}
-    .hp-chal .hp-flash{animation:hpFlashChal 7.2s ease-out infinite}
-    @keyframes hpFlashChal{0%,21%{opacity:0}24%{opacity:.6}32%,100%{opacity:0}}
-    .hp-champ .hp-flash{animation:hpFlashChamp 7.2s ease-out infinite}
-    @keyframes hpFlashChamp{0%,53%{opacity:0}56%{opacity:.45}63%,100%{opacity:0}}
-    .vs{animation:vsPulse 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-    @keyframes vsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+    .vs{transform-box:fill-box;transform-origin:center}
+    .winner-banner{transform-box:fill-box;transform-origin:center}
+    ${tl ? timelineCss(tl) : ".vs{animation:vsPulse 3.6s ease-in-out infinite}@keyframes vsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}"}
     .arena-crystal,.arena-orbit-crystal{animation:crystalFloat 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
     .arena-portal{animation:portalPulse 4.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
     @keyframes portalPulse{0%,100%{opacity:.92;transform:scale(1)}50%{opacity:1;transform:scale(1.012)}}
     @keyframes crystalFloat{0%,100%{transform:translateY(4px) rotate(-5deg);opacity:.45}50%{transform:translateY(-7px) rotate(6deg);opacity:.85}}
-    @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}.winner-banner{opacity:1!important}.vs{opacity:0!important}}
   </style>
   </defs>
   <rect width="900" height="420" rx="24" fill="url(#bg)"/>
@@ -288,10 +313,11 @@ export function renderSvg(state, { mock = false } = {}) {
   <g font-family="Segoe UI,Arial,sans-serif">
     ${characterImage(268, 342, ownerStats?.classId === "guardiao-midnight" || !ownerStats ? "campeao" : ownerStats.classId, 180, ownerStats?.color ?? "#a78bfa", false, true, Boolean(chal))}
     <text x="268" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
-    ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, ownerStats.color ?? "#7c3aed", "hp-champ", champTurn) : ""}
+    ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, ownerStats.color ?? "#7c3aed", "hp-champ", tl?.champ) : ""}
     <text class="vs" x="450" y="252" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
     ${chalBlock}
-    ${chal ? combatEffects(chalColor, chalTurn.damage, champTurn.damage, ownerStats?.color ?? "#a855f7") : ""}
+    ${chal ? combatEffects(tl, chalColor, ownerStats?.color ?? "#a855f7") : ""}
+    ${tl?.winner ? `<g class="winner-banner" opacity="0"><rect x="315" y="206" width="270" height="46" rx="23" fill="#12082b" stroke="#f5c451" stroke-width="2"/><text x="450" y="236" text-anchor="middle" font-size="19" font-weight="900" fill="#f5c451">🏆 @${esc(tl.winner)}</text></g>` : ""}
     ${rankingRows}
   </g>
 </svg>

@@ -220,10 +220,8 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   assert.match(svg, /#22d3ee/); // Mago gelo ciano
   assert.match(svg, /@keyframes bob/);
   assert.match(svg, /prefers-reduced-motion: reduce/);
-  // Luta em turnos simples em loop de 7,2s, sem exageros.
-  for (const kf of ["championTurn", "challengerTurn", "projChamp", "projChal",
-    "damageChal", "damageChamp", "hpBarChal", "hpBarChamp",
-    "vsPulse"]) {
+  for (const kf of ["championTurn", "challengerTurn", "projTurn0",
+    "damageTurn0", "hpBarChal", "hpBarChamp", "winnerBanner"]) {
     assert.match(svg, new RegExp(`@keyframes ${kf}`), kf);
   }
   assert.match(svg, /class="char champion fighting"/);
@@ -236,23 +234,32 @@ test("SVG embute personagens Blender em base64, anima e respeita reduced-motion"
   assert.match(svg, /<text x="632" y="148"[^>]*>@visitante<\/text>/);
   assert.match(svg, /class="hp hp-champ"><rect x="178" y="350"/);
   assert.match(svg, /class="hp hp-chal"><rect x="542" y="350"/);
-  assert.match(svg, /class="projectile proj-champ"/);
-  assert.match(svg, /class="projectile proj-chal"/);
+  assert.match(svg, /class="projectile proj-turn-0"/);
+  assert.match(svg, /class="winner-banner"/);
   assert.doesNotMatch(svg, /TURNO|BATALHA DE COMMITS|RANKING|mini-RPG|Clique/);
   assert.doesNotMatch(svg, /IMPACTO!|BLOQUEADO!/);
   // Sem círculos/orbes/anéis decorativos em volta dos personagens.
   assert.doesNotMatch(svg, /class="magic"|class="particle|class="orb|class="aura|class="charge|hit-flash|bg-energy|bg-glow|orbPulse|auraPulse|floatUp/);
   assert.doesNotMatch(svg, /bg-line|class="slash"|slashCut|bgFlow/);
-  // Dano do campeão sobe sobre o desafiante e é maior que o dano de volta;
-  // HP exibido desce exatamente o dano em cada turno.
-  const dmg = [...svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)];
-  assert.equal(dmg.length, 2);
-  const [chalHit, champHit] = dmg.map((m) => Number(m[2]));
-  assert.ok(chalHit > champHit, `campeão ${chalHit} deve bater mais que desafiante ${champHit}`);
-  const hps = [...svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
-  assert.equal(hps.length, 4); // antes/depois de cada lado
-  assert.equal(hps[0][0] - hps[1][0], champHit); // HP do campeão desce o dano menor
-  assert.equal(hps[2][0] - hps[3][0], chalHit); // HP do desafiante desce o dano maior
+  // Luta COMPLETA: um projétil/dano por turno do log, começa HP cheio,
+  // HP só desce até o final e pausa no vencedor antes do loop.
+  const log = state.lastBattle.log;
+  const dmg = [...svg.matchAll(/class="damage damage-turn-(\d+)"[^>]*>(ESQUIVA|-(\d+)!?)/g)];
+  assert.equal(dmg.length, log.length);
+  assert.deepEqual(dmg.map((m) => m[1]), log.map((_, i) => String(i)));
+  const stages = (side) => [...svg.matchAll(new RegExp(`hp-stage-${side}-(\\d+)"[^>]*>HP (\\d+)/(\\d+)`, "g"))]
+    .map((m) => [Number(m[2]), Number(m[3])]);
+  for (const side of ["hp-champ", "hp-chal"]) {
+    const st = stages(side);
+    assert.equal(st.length, log.length + 1, side);
+    assert.equal(st[0][0], st[0][1], `${side} começa cheio`);
+    for (let i = 1; i < st.length; i++) assert.ok(st[i][0] <= st[i - 1][0], `${side} nunca enche`);
+  }
+  assert.equal(stages("hp-champ").at(-1)[0], state.lastBattle.ownerHpLeft);
+  assert.equal(stages("hp-chal").at(-1)[0], state.lastBattle.challengerHpLeft);
+  assert.match(svg, /@keyframes hpBarChamp\{0%\{transform:scaleX\(1\)\}/);
+  assert.match(svg, /@keyframes hpBarChal\{0%\{transform:scaleX\(1\)\}/);
+  assert.match(svg, new RegExp(`🏆 @${state.lastBattle.winner}`));
 });
 
 test("dano e HP do turno vêm dos stats de cada usuário", () => {
@@ -267,22 +274,20 @@ test("dano e HP do turno vêm dos stats de cada usuário", () => {
   const a = render({ commits: 42, prs: 6, issuesClosed: 3 },
                    { commits: 57, prs: 4, issuesClosed: 2 });
   const o = a.state.owner.stats, c = a.state.lastBattle.challenger.stats;
-  const dmg = [...a.svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)]
-    .map((m) => Number(m[2]));
-  // Dano exibido = ATK do atacante - 0,6×DEF do defensor (stats reais);
-  // o do desafiante é limitado a 60% do dano do campeão.
-  const log = a.state.lastBattle.log; const champRaw = [...log].reverse().find((e) => e.attacker === a.state.owner.login && e.damage > 0).damage; const chalRaw = [...log].reverse().find((e) => e.attacker === "visitante" && e.damage > 0).damage;
-  assert.deepEqual(dmg, [champRaw, chalRaw]);
+  const dmg = [...a.svg.matchAll(/class="damage damage-turn-\d+"[^>]*>-(\d+)!?/g)]
+    .map((m) => Number(m[1]));
+  const log = a.state.lastBattle.log;
+  assert.deepEqual(dmg, log.filter((e) => !e.dodged).map((e) => e.damage));
   // HP máximo exibido é o HP dos stats de cada um.
   const hps = [...a.svg.matchAll(/HP (\d+)\/(\d+)</g)].map((m) => [Number(m[1]), Number(m[2])]);
-  assert.equal(hps[0][1], o.hp);
-  assert.equal(hps[2][1], c.hp);
+  assert.equal(hps[0][0], o.hp); assert.equal(hps[0][1], o.hp);
+  assert.ok(hps.some(([hp, max]) => hp === c.hp && max === c.hp));
   // Mais histórico = stats maiores = dano/HP diferentes no card.
   const b = render({ commits: 300, prs: 40, issuesClosed: 20 },
                    { commits: 400, prs: 50, issuesClosed: 30 });
-  const dmgB = [...b.svg.matchAll(/class="damage damage-(chal|champ)"[^>]*>-(\d+)</g)]
-    .map((m) => Number(m[2]));
-  assert.ok(dmgB[0] > dmg[0], `dano deve crescer com os stats (${dmg[0]} -> ${dmgB[0]})`);
+  const dmgB = [...b.svg.matchAll(/class="damage damage-turn-\d+"[^>]*>-(\d+)!?/g)]
+    .map((m) => Number(m[1]));
+  assert.ok(Math.max(...dmgB) > Math.max(...dmg), "dano deve crescer com os stats");
   assert.ok(b.state.owner.stats.hp > o.hp);
 });
 
