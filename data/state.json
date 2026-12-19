@@ -100,13 +100,13 @@
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 271,
+      "commits": 272,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 287,
-      "power": 332,
-      "rawPower": 332,
-      "effectivePower": 332,
+      "contributions": 288,
+      "power": 333,
+      "rawPower": 333,
+      "effectivePower": 333,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
@@ -116,11 +116,11 @@
       "hp": 598,
       "atk": 106,
       "def": 37,
-      "critChance": 0.293061105837658,
+      "critChance": 0.2930936616702891,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-18T17:45:28.433Z"
+  "updatedAt": "2026-12-19T17:11:12.991Z"
 }
