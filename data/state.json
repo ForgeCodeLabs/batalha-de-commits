@@ -1,65 +1,65 @@
 {
-  "battles": 4,
+  "battles": 5,
   "lastBattle": {
     "date": "2026-12-21",
-    "issueNumber": 9,
+    "issueNumber": 10,
     "log": [
       {
         "turn": 1,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Hotfix Relâmpago",
-        "damage": 15,
-        "crit": true,
+        "move": "Code Review Fatal",
+        "damage": 8,
+        "crit": false,
         "dodged": false,
-        "defenderHpLeft": 584
+        "defenderHpLeft": 591
       },
       {
         "turn": 2,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Rebase Selvagem",
-        "damage": 54,
+        "move": "Commit Crítico",
+        "damage": 71,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 99
+        "defenderHpLeft": 131
       },
       {
         "turn": 3,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Force Push",
-        "damage": 8,
+        "move": "Esquiva",
+        "damage": 0,
         "crit": false,
-        "dodged": false,
-        "defenderHpLeft": 576
+        "dodged": true,
+        "defenderHpLeft": 591
       },
       {
         "turn": 4,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Force Push",
-        "damage": 54,
+        "move": "Merge Perfeito",
+        "damage": 71,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 45
+        "defenderHpLeft": 60
       },
       {
         "turn": 5,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Force Push",
-        "damage": 16,
+        "move": "Hotfix Relâmpago",
+        "damage": 10,
         "crit": true,
         "dodged": false,
-        "defenderHpLeft": 560
+        "defenderHpLeft": 581
       },
       {
         "turn": 6,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Rebase Selvagem",
-        "damage": 54,
+        "move": "Hotfix Relâmpago",
+        "damage": 71,
         "crit": false,
         "dodged": false,
         "defenderHpLeft": 0
@@ -70,40 +70,40 @@
       "stats": {
         "commits": 0,
         "prs": 0,
-        "issuesClosed": 5,
-        "contributions": 5,
-        "power": 15,
-        "rawPower": 15,
-        "effectivePower": 15,
+        "issuesClosed": 6,
+        "contributions": 6,
+        "power": 18,
+        "rawPower": 18,
+        "effectivePower": 18,
         "capped": false,
-        "classId": "mago",
-        "className": "Mago",
-        "visualName": "Mago Gelo",
-        "color": "#22d3ee",
-        "level": 4,
-        "hp": 153,
-        "atk": 29,
-        "def": 7,
-        "critChance": 0.21010299956639814,
-        "dodge": 0.05
+        "classId": "cavaleiro",
+        "className": "Cavaleiro",
+        "visualName": "Cavaleiro Azul",
+        "color": "#38bdf8",
+        "level": 5,
+        "hp": 202,
+        "atk": 26,
+        "def": 11,
+        "critChance": 0.11196884002382072,
+        "dodge": 0.03
       }
     },
     "challengerWon": false,
     "turns": 6,
-    "ownerHpLeft": 560,
+    "ownerHpLeft": 581,
     "challengerHpLeft": 0,
     "winner": "tarcisoferreiradev"
   },
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 273,
+      "commits": 274,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 289,
-      "power": 334,
-      "rawPower": 334,
-      "effectivePower": 334,
+      "contributions": 290,
+      "power": 335,
+      "rawPower": 335,
+      "effectivePower": 335,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
@@ -113,11 +113,11 @@
       "hp": 599,
       "atk": 106,
       "def": 37,
-      "critChance": 0.2931261201759211,
+      "critChance": 0.29315848193474614,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-21T15:37:33.567Z"
+  "updatedAt": "2026-12-21T15:41:36.865Z"
 }
