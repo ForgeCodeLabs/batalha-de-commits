@@ -88,6 +88,17 @@ body:
       default: 0
     validations:
       required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Status da batalha
+      description: Não altere este texto. Ele aparece na Issue assim que o desafio é enviado.
+      value: |
+        ## ⚔️ A batalha está acontecendo
+
+        Os lutadores já entraram na arena. Em instantes, o robô comentará nesta página com a luta completa e o resultado. Aguarde alguns segundos e atualize a página.
+    validations:
+      required: true
   - type: checkboxes
     id: aceite
     attributes:
