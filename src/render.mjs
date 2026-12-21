@@ -32,6 +32,18 @@ function arenaDataUri() {
   return arenaCache;
 }
 
+import { highestTrophy, nextTrophy } from "./trophies.mjs";
+const trophyCache = new Map();
+function trophyDataUri(trophy) {
+  if (!trophy) return null;
+  if (!trophyCache.has(trophy.id)) {
+    try {
+      const webp = readFileSync(join(ASSETS_DIR, "trofeus", "embed", `${trophy.wins}-${trophy.id}.webp`));
+      trophyCache.set(trophy.id, `data:image/webp;base64,${webp.toString("base64")}`);
+    } catch { trophyCache.set(trophy.id, null); }
+  }
+  return trophyCache.get(trophy.id);
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function hpBar(x, y, w, hpLeft, hpMax, color, side = "", timeline = null) {
@@ -250,6 +262,10 @@ export function renderSvg(state, { mock = false } = {}) {
   const recordBattles = record.battles ?? record.wins + record.losses;
   const recordPct = recordBattles ? Math.round(record.wins / recordBattles * 100) : 0;
   const cartel = `<g class="cartel"><rect x="178" y="374" width="180" height="28" rx="14" fill="#12082b" stroke="#f5c451" stroke-width="1.5"/><text x="268" y="393" text-anchor="middle" font-size="13" font-weight="800" fill="#f5c451">Cartel ${record.wins}V · ${record.losses}D · ${recordPct}%</text></g>`;
+  const trophy = highestTrophy(record.verifiedWins ?? record.wins);
+  const upcoming = nextTrophy(record.verifiedWins ?? record.wins);
+  const trophyUri = trophyDataUri(trophy);
+  const trophyBlock = trophy && trophyUri ? `<g class="trophy"><image href="${trophyUri}" x="14" y="10" width="92" height="92"/><text x="60" y="116" text-anchor="middle" font-size="10" font-weight="800" fill="#f5c451">${esc(trophy.name)}</text>${upcoming ? `<text x="60" y="130" text-anchor="middle" font-size="9" fill="#c4b5fd">Próximo: ${upcoming.wins}V</text>` : ""}</g>` : upcoming ? `<g class="trophy-next"><text x="18" y="28" font-size="11" font-weight="800" fill="#f5c451">🏆 Próximo troféu: ${upcoming.wins} vitórias</text></g>` : "";
   const rankingRows = ranking.map((r, i) => `<text x="880" y="${28 + i * 20}" text-anchor="end" font-size="12" fill="#e8e4ff">🏆 @${esc(r.login)} ×${r.wins}</text>`).join("");
 
 
@@ -327,6 +343,7 @@ export function renderSvg(state, { mock = false } = {}) {
     ${chal ? combatEffects(tl, chalColor, ownerStats?.color ?? "#a855f7") : ""}
     ${tl?.winner ? `<g class="winner-banner" opacity="0"><rect x="315" y="206" width="270" height="46" rx="23" fill="#12082b" stroke="#f5c451" stroke-width="2"/><text x="450" y="236" text-anchor="middle" font-size="19" font-weight="900" fill="#f5c451">🏆 @${esc(tl.winner)}</text></g>` : ""}
     ${rankingRows}
+    ${trophyBlock}
   </g>
 </svg>
 `;

@@ -19,6 +19,7 @@ import { fetchLifetimeActivity } from "./github.mjs";
 import { renderSvg } from "./render.mjs";
 import { applyResultToRecord, adjustRecordForRecalculation, formatRecord, formatStreak, normalizeRecord } from "./record.mjs";
 import { fetchGlobalRanking, renderGlobalRankingSvg } from "./global-ranking.mjs";
+import { battleHistoryHash, newlyUnlockedTrophies } from "./trophies.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = join(ROOT, "data", "state.json");
@@ -73,6 +74,12 @@ export function applyBattle(state, {
   const challenger = { login: challengerLogin, stats: statsForChallenger(cAct, oAct, challengerClass) };
   const result = simulateBattle({ owner, challenger, weekKey: weekKey(now) });
   const date = now.toISOString().slice(0, 10);
+  if (issueNumber != null && (state.battleHistory ?? []).some((entry) => entry.issueNumber === issueNumber)) {
+    result.record = normalizeRecord(state, cfg.championLogin);
+    result.trophiesUnlocked = [];
+    result.duplicate = true;
+    return result;
+  }
   state.owner = { login: cfg.championLogin, stats: owner.stats };
   state.updatedAt = now.toISOString();
   state.lastBattle = {
@@ -80,11 +87,20 @@ export function applyBattle(state, {
     ownerHpLeft: result.ownerHpLeft, challengerHpLeft: result.challengerHpLeft,
     winner: result.winner,
   };
+  const previousWins = normalizeRecord(state, cfg.championLogin).verifiedWins;
   result.record = applyResultToRecord(state, {
     championWon: !result.challengerWon,
     login: cfg.championLogin,
     date,
   });
+  result.trophiesUnlocked = newlyUnlockedTrophies(previousWins, result.record.verifiedWins);
+  const history = state.battleHistory ?? [];
+  const entry = {
+    issueNumber, date, champion: cfg.championLogin, challenger: challengerLogin,
+    championWon: !result.challengerWon, turns: result.turns,
+  };
+  entry.hash = battleHistoryHash(entry, history.at(-1)?.hash ?? "");
+  state.battleHistory = [...history, entry];
   state.battles = result.record.battles;
   delete state.lastBattleByUser; // legado do antigo limite diário, removido
   if (result.challengerWon) {
@@ -116,6 +132,14 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
   const announcement = result.challengerWon
     ? `> **Zebra na arena!** ${winnerCharacter} derrubou o campeão em ${result.turns} turnos e levou o nome para o ranking de vencedores.`
     : `> **A arena continua defendida!** ${winnerCharacter} venceu em ${result.turns} turnos e manteve o campeão no topo.`;
+  const trophyLines = (result.trophiesUnlocked ?? []).flatMap((trophy) => [
+    ``,
+    `## 🎉 Troféu desbloqueado: ${trophy.name}!`,
+    ``,
+    `<p align="center"><img src="https://raw.githubusercontent.com/${cfg.repository}/main/${trophy.file}" alt="${trophy.name}" width="240"></p>`,
+    ``,
+    `@${cfg.championLogin} alcançou **${trophy.wins} vitórias** e conquistou o troféu **${trophy.name}**.`,
+  ]);
   const cartel = record ?? { wins: result.challengerWon ? 0 : 1, losses: result.challengerWon ? 1 : 0, battles: 1, winRate: result.challengerWon ? 0 : 1, streak: { type: result.challengerWon ? "loss" : "win", count: 1 } };
   return [
     `## ⚔️ A luta`,
@@ -144,6 +168,7 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     `| @${cfg.championLogin} | ${cartel.wins} | ${cartel.losses} | ${cartel.battles} | ${Math.round(cartel.winRate * 100)}% | ${formatStreak(cartel)} |`,
     ``,
     `Cartel atualizado: **${formatRecord(cartel)}**. Veja também o [ranking global dos campeões](${globalRankingUrl}).`,
+    ...trophyLines,
     result.challengerWon
       ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
       : `Pode tentar de novo agora, inclusive com outro personagem.`,
@@ -180,7 +205,7 @@ async function main() {
     const fresh = {
       owner: { login: cfg.championLogin, stats: null }, updatedAt: null,
       battles: 0, lastBattle: null, ranking: [], statsSource: null,
-      record: { login: cfg.championLogin, wins: 0, losses: 0, battles: 0, winRate: 0, streak: { type: null, count: 0 }, lastBattleAt: null },
+      record: { login: cfg.championLogin, wins: 0, losses: 0, battles: 0, winRate: 0, streak: { type: null, count: 0 }, lastBattleAt: null, trophies: [], highestTrophy: null, nextTrophy: { wins: 5, id: "despertar-da-arena", name: "Despertar da Arena", file: "assets/trofeus/5-despertar-da-arena.png" } },
     };
     saveState(fresh);
     console.log(`Configurado: campeão @${cfg.championLogin} com ${cfg.character.visualName}.` +
