@@ -1,0 +1,20 @@
+{
+  "updatedAt": "2026-12-21T15:44:47.406Z",
+  "ranking": [
+    {
+      "position": 1,
+      "login": "tarcisoferreiradev",
+      "repository": "ForgeCodeLabs/batalha-de-commits",
+      "wins": 5,
+      "losses": 0,
+      "battles": 5,
+      "winRate": 1,
+      "streak": {
+        "type": "win",
+        "count": 5
+      },
+      "points": 15
+    }
+  ],
+  "errors": []
+}
