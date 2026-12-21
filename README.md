@@ -79,6 +79,35 @@ repositório adicionando seu login e repositório a `data/registry.json`:
 O ranking central é atualizado na rotina diária e pode ser regenerado com
 `node src/cli.mjs global-ranking`.
 
+## Troféus de vitórias
+
+O campeão de cada arena desbloqueia troféus permanentes ao alcançar **5, 10,
+20, 50 e 200 vitórias**. O maior troféu conquistado aparece no SVG da
+vitrine e no ranking global; ao cruzar uma marca, o comentário da Issue
+anuncia o desbloqueio com a arte do troféu.
+
+O desbloqueio usa **vitórias verificadas**, não um número editável isolado:
+cada batalha entra em um histórico encadeado por hash, a mesma Issue não conta
+duas vezes e o ranking global confere as vitórias nos comentários de resultado
+do `github-actions[bot]` nas Issues fechadas da arena. Editar `wins` no
+`state.json` não libera troféu nem infla o ranking global.
+
+<p align="center">
+  <img src="assets/trofeus/5-despertar-da-arena.png" alt="Despertar da Arena, 5 vitórias" width="18%">
+  <img src="assets/trofeus/10-defensor-da-vitrine.png" alt="Defensor da Vitrine, 10 vitórias" width="18%">
+  <img src="assets/trofeus/20-veterano-dos-commits.png" alt="Veterano dos Commits, 20 vitórias" width="18%">
+  <img src="assets/trofeus/50-lenda-midnight.png" alt="Lenda Midnight, 50 vitórias" width="18%">
+  <img src="assets/trofeus/200-imortal-dos-commits.png" alt="Imortal dos Commits, 200 vitórias" width="18%">
+</p>
+
+| Vitórias | Troféu |
+|---:|---|
+| 5 | Despertar da Arena |
+| 10 | Defensor da Vitrine |
+| 20 | Veterano dos Commits |
+| 50 | Lenda Midnight |
+| 200 | Imortal dos Commits |
+
 ## Poder e stats
 
 O poder do histórico público inteiro soma **três atividades**, não só commits:
