@@ -9,7 +9,8 @@ campeão, cujo poder vem de todo o histórico PÚBLICO da conta, desde a criaç�
 **“Desafiar com meu GitHub”**. O clique abre uma Issue neste repositório onde
 o visitante escolhe a classe dele; um GitHub Action consulta a atividade do
 visitante, simula a batalha turno a turno, comenta o resultado na Issue,
-fecha a Issue e atualiza o SVG da vitrine — incluindo o **ranking de
+fecha a Issue e atualiza o SVG da vitrine — incluindo o **cartel do
+campeão** (vitórias, derrotas e aproveitamento) e o **ranking de
 visitantes que já derrotaram o campeão**.
 
 ![Batalha de Commits](assets/batalha.svg)
@@ -45,11 +46,38 @@ visitantes que já derrotaram o campeão**.
 5. A batalha é simulada com RNG determinístico semeado pela semana, pelos
    logins, pelo poder e pela classe: a mesma luta sempre tem o mesmo resultado.
 6. O Action commita `data/state.json` + `assets/batalha.svg`, comenta o
-   resultado na Issue e a fecha. Vencedores entram no ranking do SVG.
+   resultado na Issue e a fecha. O comentário anuncia o vencedor e mostra o
+   cartel atualizado do campeão; vencedores entram no ranking do SVG.
 7. Um cron diário atualiza os stats do campeão mesmo sem batalhas.
 
 Regras: a mesma pessoa pode batalhar várias vezes por dia, sem limite
 diário; o campeão não pode desafiar a si mesmo.
+
+## Cartel e ranking global
+
+Cada arena tem o **cartel próprio do seu campeão** em `data/state.json`:
+vitórias, derrotas, total de batalhas, aproveitamento e sequência atual. O
+cartel aparece no SVG da vitrine e no comentário de resultado de cada Issue.
+Estados antigos são migrados automaticamente a partir do total de batalhas e
+das vitórias já registradas dos desafiantes.
+
+O **ranking global** reúne os cartéis das arenas registradas em
+`data/registry.json`. O repositório central lê o `data/state.json` público de
+cada arena registrada, calcula **3 pontos por vitória e -1 por derrota** e
+publica `data/global-ranking.json` + `assets/ranking-global.svg`. Em empate,
+desempatam aproveitamento, vitórias e menos derrotas.
+
+![Ranking global](assets/ranking-global.svg)
+
+Para entrar no ranking global, depois de publicar sua arena, abra um PR neste
+repositório adicionando seu login e repositório a `data/registry.json`:
+
+```json
+{ "login": "seu-login", "repository": "seu-login/batalha-de-commits", "branch": "main" }
+```
+
+O ranking central é atualizado na rotina diária e pode ser regenerado com
+`node src/cli.mjs global-ranking`.
 
 ## Poder e stats
 
@@ -212,7 +240,8 @@ de @tarcisoferreiradev e não pode ser usado por mais ninguém (ver Licença).
    escrita ao `GITHUB_TOKEN` (Workflow permissions: Read and write).
 5. Rode o workflow **Batalha de Commits** uma vez em **Actions → Run
    workflow** para gerar seus stats e o primeiro SVG.
-6. Cole o snippet abaixo no README do seu perfil, trocando
+6. Para aparecer no ranking global, registre sua arena em `data/registry.json` do repositório central, como explicado acima.
+7. Cole o snippet abaixo no README do seu perfil, trocando
    `ForgeCodeLabs/batalha-de-commits` pelo seu `usuario/repositorio`.
    Visitantes clicam em “Desafiar com meu GitHub”, escolhem o personagem
    deles na Issue e batalham contra você.
