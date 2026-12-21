@@ -29,6 +29,20 @@ jobs:
       contains(github.event.issue.title, '[BATALHA]')
     runs-on: ubuntu-latest
     steps:
+      - name: Avisar que a batalha está acontecendo
+        id: status
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          COMMENT_ID="$(gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/comments" \
+            -f body='## ⚔️ A batalha está acontecendo
+
+          Os lutadores já entraram na arena. Em instantes, este comentário será atualizado com a luta completa e o resultado. Aguarde nesta página e atualize em alguns segundos.' \
+            --jq '.id')"
+          echo "comment_id=$COMMENT_ID" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -91,16 +105,31 @@ jobs:
             git push
           fi
 
-      - name: Comentar resultado e fechar a Issue
+      - name: Atualizar comentário com resultado e fechar a Issue
         if: github.event_name == 'issues'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          STATUS_COMMENT_ID: ${{ steps.status.outputs.comment_id }}
         run: |
           if [ "${{ steps.run.outputs.exit_code }}" = "0" ] || [ "${{ steps.run.outputs.exit_code }}" = "3" ]; then
-            gh issue comment "${{ github.event.issue.number }}" --body-file /tmp/resultado.md
-            gh issue close "${{ github.event.issue.number }}" --reason completed
+            RESULT_FILE=/tmp/resultado.md
+            CLOSE_REASON=completed
           else
-            gh issue comment "${{ github.event.issue.number }}" --body "A batalha falhou por um erro interno. O campeão foi avisado; tente novamente mais tarde. ⚔️"
-            gh issue close "${{ github.event.issue.number }}" --reason "not planned"
+            printf '%s\n' "A batalha falhou por um erro interno. O campeão foi avisado; tente novamente mais tarde. ⚔️" > /tmp/resultado.md
+            RESULT_FILE=/tmp/resultado.md
+            CLOSE_REASON="not planned"
+          fi
+
+          if [ -n "$STATUS_COMMENT_ID" ]; then
+            gh api --method PATCH "repos/$GH_REPO/issues/comments/$STATUS_COMMENT_ID" \
+              -F body=@"$RESULT_FILE" >/dev/null
+          else
+            gh issue comment "$ISSUE_NUMBER" --body-file "$RESULT_FILE"
+          fi
+          gh issue close "$ISSUE_NUMBER" --reason "$CLOSE_REASON"
+
+          if [ "$CLOSE_REASON" = "not planned" ]; then
             exit 1
           fi
