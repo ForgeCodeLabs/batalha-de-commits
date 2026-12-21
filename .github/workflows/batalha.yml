@@ -43,6 +43,7 @@ jobs:
           Os lutadores já entraram na arena. Em instantes, este comentário será atualizado com a luta completa e o resultado. Aguarde nesta página e atualize em alguns segundos.' \
             --jq '.id')"
           echo "comment_id=$COMMENT_ID" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -88,7 +89,11 @@ jobs:
           else
             node src/cli.mjs update > /tmp/resultado.md
           fi
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          BATTLE_EXIT=$?
+          if [ "$BATTLE_EXIT" = "0" ] && [ "${{ github.event_name }}" != "issues" ] && [ "${{ github.repository }}" = "ForgeCodeLabs/batalha-de-commits" ]; then
+            node src/cli.mjs global-ranking
+          fi
+          echo "exit_code=$BATTLE_EXIT" >> "$GITHUB_OUTPUT"
           cat /tmp/resultado.md
 
       - name: Commitar estado e SVG atualizados
@@ -96,7 +101,7 @@ jobs:
         run: |
           git config user.name "batalha-de-commits[bot]"
           git config user.email "batalha-de-commits[bot]@users.noreply.github.com"
-          git add data/state.json assets/batalha.svg
+          git add data/state.json assets/batalha.svg data/global-ranking.json assets/ranking-global.svg
           git add assets/batalhas 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "Sem mudanças para commitar."
