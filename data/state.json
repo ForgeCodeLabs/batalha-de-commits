@@ -97,29 +97,29 @@
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 280,
+      "commits": 287,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 296,
-      "power": 341,
-      "rawPower": 341,
-      "effectivePower": 341,
+      "contributions": 303,
+      "power": 348,
+      "rawPower": 348,
+      "effectivePower": 348,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
       "level": 24,
-      "hp": 603,
+      "hp": 609,
       "atk": 107,
-      "def": 37,
-      "critChance": 0.29335065265140337,
+      "def": 39,
+      "critChance": 0.29357063567397945,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-21T15:52:44.064Z",
+  "updatedAt": "2026-12-21T16:08:24.905Z",
   "record": {
     "login": "tarcisoferreiradev",
     "wins": 6,
@@ -130,6 +130,28 @@
       "type": "win",
       "count": 6
     },
-    "lastBattleAt": "2026-12-21"
+    "lastBattleAt": "2026-12-21",
+    "trophyBaselineWins": 6,
+    "verifiedWins": 6,
+    "trophies": [
+      {
+        "wins": 5,
+        "id": "despertar-da-arena",
+        "name": "Despertar da Arena",
+        "file": "assets/trofeus/5-despertar-da-arena.png"
+      }
+    ],
+    "highestTrophy": {
+      "wins": 5,
+      "id": "despertar-da-arena",
+      "name": "Despertar da Arena",
+      "file": "assets/trofeus/5-despertar-da-arena.png"
+    },
+    "nextTrophy": {
+      "wins": 10,
+      "id": "defensor-da-vitrine",
+      "name": "Defensor da Vitrine",
+      "file": "assets/trofeus/10-defensor-da-vitrine.png"
+    }
   }
 }
