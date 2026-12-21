@@ -8,6 +8,8 @@ import {
 import { applyBattle, battleComment, selfChallengeRefusal, battleSvgPath } from "../src/cli.mjs";
 import { renderSvg } from "../src/render.mjs";
 import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
+import { normalizeRecord } from "../src/record.mjs";
+import { rankRecords, renderGlobalRankingSvg } from "../src/global-ranking.mjs";
 
 const freshState = () => ({
   owner: { login: "tarcisoferreiradev", stats: null },
@@ -188,12 +190,12 @@ test("comentário da Issue traz as três atividades, classes e vencedor", () => 
   };
   const result = applyBattle(state, { ...args, now: new Date("2026-12-17T12:00:00Z") });
   const md = battleComment({ ...args, result });
-  assert.match(md, /A luta/); assert.match(md, /raw.githubusercontent.com\/ForgeCodeLabs\/batalha-de-commits\/main\/assets\/batalha.svg/); assert.match(md, /Ver_a_luta_na_vitrine/); assert.ok(md.indexOf("batalha.svg") < md.indexOf("Vencedor"));
+  assert.match(md, /A luta/); assert.match(md, /raw.githubusercontent.com\/ForgeCodeLabs\/batalha-de-commits\/main\/assets\/batalha.svg/); assert.match(md, /Ver_a_luta_na_vitrine/); assert.ok(md.indexOf("batalha.svg") < md.indexOf("Vitória de"));
   assert.match(md, /Guardião Midnight/);
   assert.match(md, /Berserker/);
   assert.match(md, /Issues fechadas/);
   assert.match(md, /efetivo/); // teto suave explicado quando aplicado
-  assert.match(md, /Vencedor: @/);
+  assert.match(md, /Vitória de @/); assert.match(md, /Cartel do campeão/); assert.match(md, /ranking global/);
   assert.match(md, /Poder do histórico PÚBLICO inteiro da conta/);
   assert.doesNotMatch(md, /últimos 7 dias|Poder da semana|atividade na semana/);
 });
@@ -559,4 +561,35 @@ test("comentário usa SVG único da Issue e regra só público especificada", ()
   assert.ok(Math.max(...[...svg.matchAll(/>-(\d+)</g)].map((m) => Number(m[1]))) <= Math.ceil(state.lastBattle.challenger.stats.hp * MAX_DAMAGE_FRACTION));
   const tpl = readFileSync(new URL("../.github/ISSUE_TEMPLATE/desafio.yml", import.meta.url), "utf8");
   assert.match(tpl, /histórico PÚBLICO/);
+});
+
+
+test("cartel migra estado antigo e atualiza vitórias e derrotas", () => {
+  const legacy = { owner: { login: "campeao" }, battles: 5, ranking: [{ login: "a", wins: 2 }], lastBattle: { challengerWon: false, date: "2026-12-21" } };
+  assert.deepEqual(normalizeRecord(legacy, "campeao"), {
+    login: "campeao", wins: 3, losses: 2, battles: 5, winRate: 0.6,
+    streak: { type: "win", count: 1 }, lastBattleAt: "2026-12-21",
+  });
+  const state = freshState();
+  const result = applyBattle(state, {
+    challengerLogin: "visitante", ownerActivity: { commits: 255, prs: 13, issuesClosed: 3 },
+    challengerActivity: { commits: 0, prs: 0, issuesClosed: 1 }, challengerClass: "arqueiro",
+    now: new Date("2026-12-21T12:00:00Z"),
+  });
+  assert.equal(state.record.battles, 1);
+  assert.equal(state.record.wins + state.record.losses, 1);
+  assert.equal(result.record, state.record);
+  assert.match(renderSvg(state), /Cartel \d+V · \d+D · \d+%/);
+});
+
+test("ranking global ordena cartéis por pontos e aproveitamento", () => {
+  const ranking = rankRecords([
+    { login: "ana", repository: "ana/arena", state: { record: { wins: 4, losses: 1, battles: 5 } } },
+    { login: "bia", repository: "bia/arena", state: { record: { wins: 5, losses: 0, battles: 5 } } },
+    { login: "caio", repository: "caio/arena", state: { battles: 4, ranking: [{ wins: 1 }] } },
+  ]);
+  assert.deepEqual(ranking.map((r) => r.login), ["bia", "ana", "caio"]);
+  assert.equal(ranking[0].points, 15);
+  assert.match(renderGlobalRankingSvg({ ranking }), /Ranking Global/);
+  assert.match(renderGlobalRankingSvg({ ranking }), /@bia/);
 });
