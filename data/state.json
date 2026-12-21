@@ -97,27 +97,39 @@
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 274,
+      "commits": 280,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 290,
-      "power": 335,
-      "rawPower": 335,
-      "effectivePower": 335,
+      "contributions": 296,
+      "power": 341,
+      "rawPower": 341,
+      "effectivePower": 341,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
       "level": 24,
-      "hp": 599,
-      "atk": 106,
+      "hp": 603,
+      "atk": 107,
       "def": 37,
-      "critChance": 0.29315848193474614,
+      "critChance": 0.29335065265140337,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-21T15:41:36.865Z"
+  "updatedAt": "2026-12-21T15:50:13.984Z",
+  "record": {
+    "login": "tarcisoferreiradev",
+    "wins": 5,
+    "losses": 0,
+    "battles": 5,
+    "winRate": 1,
+    "streak": {
+      "type": "win",
+      "count": 5
+    },
+    "lastBattleAt": "2026-12-21"
+  }
 }
