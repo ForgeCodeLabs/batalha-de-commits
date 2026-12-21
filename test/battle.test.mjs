@@ -10,6 +10,7 @@ import { renderSvg } from "../src/render.mjs";
 import { fetchLifetimeActivity, lifetimeWindows } from "../src/github.mjs";
 import { normalizeRecord } from "../src/record.mjs";
 import { rankRecords, renderGlobalRankingSvg } from "../src/global-ranking.mjs";
+import { TROPHIES, highestTrophy, nextTrophy, newlyUnlockedTrophies } from "../src/trophies.mjs";
 
 const freshState = () => ({
   owner: { login: "tarcisoferreiradev", stats: null },
@@ -569,6 +570,8 @@ test("cartel migra estado antigo e atualiza vitórias e derrotas", () => {
   assert.deepEqual(normalizeRecord(legacy, "campeao"), {
     login: "campeao", wins: 3, losses: 2, battles: 5, winRate: 0.6,
     streak: { type: "win", count: 1 }, lastBattleAt: "2026-12-21",
+    trophyBaselineWins: 3, verifiedWins: 3, trophies: [], highestTrophy: null,
+    nextTrophy: { wins: 5, id: "despertar-da-arena", name: "Despertar da Arena", file: "assets/trofeus/5-despertar-da-arena.png" },
   });
   const state = freshState();
   const result = applyBattle(state, {
@@ -592,4 +595,36 @@ test("ranking global ordena cartéis por pontos e aproveitamento", () => {
   assert.equal(ranking[0].points, 15);
   assert.match(renderGlobalRankingSvg({ ranking }), /Ranking Global/);
   assert.match(renderGlobalRankingSvg({ ranking }), /@bia/);
+});
+
+
+test("troféus desbloqueiam em 5, 10, 20, 50 e 200 vitórias", () => {
+  assert.deepEqual(TROPHIES.map((t) => t.wins), [5, 10, 20, 50, 200]);
+  assert.equal(highestTrophy(4), null);
+  assert.equal(highestTrophy(6).name, "Despertar da Arena");
+  assert.equal(highestTrophy(200).name, "Imortal dos Commits");
+  assert.equal(nextTrophy(6).wins, 10);
+  assert.deepEqual(newlyUnlockedTrophies(4, 5).map((t) => t.wins), [5]);
+  for (const trophy of TROPHIES) {
+    assert.ok(readFileSync(new URL(`../${trophy.file}`, import.meta.url)).length > 100_000, trophy.file);
+  }
+  const state = freshState();
+  state.record = { login: "tarcisoferreiradev", wins: 6, losses: 0, battles: 6, winRate: 1, streak: { type: "win", count: 6 } };
+  assert.match(renderSvg(state), /Despertar da Arena/);
+  assert.match(renderSvg(state), /Próximo: 10V/);
+});
+
+
+test("troféu não desbloqueia editando vitórias sem histórico verificado", () => {
+  const state = freshState();
+  state.battleHistory = [];
+  state.record = { login: "tarcisoferreiradev", wins: 200, losses: 0, battles: 200, trophyBaselineWins: 6 };
+  const record = normalizeRecord(state, "tarcisoferreiradev");
+  assert.equal(record.verifiedWins, 6);
+  assert.equal(record.highestTrophy.wins, 5);
+  const ranking = rankRecords([
+    { login: "trapaceiro", repository: "x/arena", verifiedWins: 6, state: { record: { wins: 200, losses: 0, battles: 200 } } },
+  ]);
+  assert.equal(ranking[0].wins, 6);
+  assert.equal(ranking[0].highestTrophy.wins, 5);
 });
