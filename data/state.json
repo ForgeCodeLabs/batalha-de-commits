@@ -1,18 +1,18 @@
 {
-  "battles": 3,
+  "battles": 4,
   "lastBattle": {
     "date": "2026-12-21",
-    "issueNumber": 8,
+    "issueNumber": 9,
     "log": [
       {
         "turn": 1,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Commit Crítico",
-        "damage": 7,
-        "crit": false,
+        "move": "Hotfix Relâmpago",
+        "damage": 15,
+        "crit": true,
         "dodged": false,
-        "defenderHpLeft": 591
+        "defenderHpLeft": 584
       },
       {
         "turn": 2,
@@ -20,19 +20,19 @@
         "defender": "tarxfzk",
         "move": "Rebase Selvagem",
         "damage": 54,
-        "crit": true,
+        "crit": false,
         "dodged": false,
-        "defenderHpLeft": 100
+        "defenderHpLeft": 99
       },
       {
         "turn": 3,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Hotfix Relâmpago",
+        "move": "Force Push",
         "damage": 8,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 583
+        "defenderHpLeft": 576
       },
       {
         "turn": 4,
@@ -42,17 +42,17 @@
         "damage": 54,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 46
+        "defenderHpLeft": 45
       },
       {
         "turn": 5,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Refactor Brutal",
-        "damage": 7,
-        "crit": false,
+        "move": "Force Push",
+        "damage": 16,
+        "crit": true,
         "dodged": false,
-        "defenderHpLeft": 576
+        "defenderHpLeft": 560
       },
       {
         "turn": 6,
@@ -70,54 +70,54 @@
       "stats": {
         "commits": 0,
         "prs": 0,
-        "issuesClosed": 4,
-        "contributions": 4,
-        "power": 12,
-        "rawPower": 12,
-        "effectivePower": 12,
+        "issuesClosed": 5,
+        "contributions": 5,
+        "power": 15,
+        "rawPower": 15,
+        "effectivePower": 15,
         "capped": false,
-        "classId": "arqueiro",
-        "className": "Arqueiro",
-        "visualName": "Arqueiro Verde",
-        "color": "#4ade80",
+        "classId": "mago",
+        "className": "Mago",
+        "visualName": "Mago Gelo",
+        "color": "#22d3ee",
         "level": 4,
-        "hp": 154,
-        "atk": 25,
+        "hp": 153,
+        "atk": 29,
         "def": 7,
-        "critChance": 0.14784858380767094,
-        "dodge": 0.1
+        "critChance": 0.21010299956639814,
+        "dodge": 0.05
       }
     },
     "challengerWon": false,
     "turns": 6,
-    "ownerHpLeft": 576,
+    "ownerHpLeft": 560,
     "challengerHpLeft": 0,
     "winner": "tarcisoferreiradev"
   },
   "owner": {
     "login": "tarcisoferreiradev",
     "stats": {
-      "commits": 272,
+      "commits": 273,
       "prs": 13,
       "issuesClosed": 3,
-      "contributions": 288,
-      "power": 333,
-      "rawPower": 333,
-      "effectivePower": 333,
+      "contributions": 289,
+      "power": 334,
+      "rawPower": 334,
+      "effectivePower": 334,
       "capped": false,
       "classId": "guardiao-midnight",
       "className": "Guardião Midnight",
       "visualName": "Guardião Midnight",
       "color": "#a78bfa",
       "level": 24,
-      "hp": 598,
+      "hp": 599,
       "atk": 106,
       "def": 37,
-      "critChance": 0.2930936616702891,
+      "critChance": 0.2931261201759211,
       "dodge": 0.12
     }
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-21T15:31:33.943Z"
+  "updatedAt": "2026-12-21T15:37:33.567Z"
 }
