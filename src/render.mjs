@@ -243,6 +243,13 @@ export function renderSvg(state, { mock = false } = {}) {
   const ownerStats = o.stats;
   const chal = last?.challenger ?? null;
 
+  const record = state.record ?? {
+    wins: Math.max(0, (state.battles ?? 0) - (state.ranking ?? []).reduce((sum, r) => sum + (r.wins ?? 0), 0)),
+    losses: Math.min(state.battles ?? 0, (state.ranking ?? []).reduce((sum, r) => sum + (r.wins ?? 0), 0)),
+  };
+  const recordBattles = record.battles ?? record.wins + record.losses;
+  const recordPct = recordBattles ? Math.round(record.wins / recordBattles * 100) : 0;
+  const cartel = `<g class="cartel"><rect x="178" y="374" width="180" height="28" rx="14" fill="#12082b" stroke="#f5c451" stroke-width="1.5"/><text x="268" y="393" text-anchor="middle" font-size="13" font-weight="800" fill="#f5c451">Cartel ${record.wins}V · ${record.losses}D · ${recordPct}%</text></g>`;
   const rankingRows = ranking.map((r, i) => `<text x="880" y="${28 + i * 20}" text-anchor="end" font-size="12" fill="#e8e4ff">🏆 @${esc(r.login)} ×${r.wins}</text>`).join("");
 
 
@@ -314,6 +321,7 @@ export function renderSvg(state, { mock = false } = {}) {
     ${characterImage(268, 342, ownerStats?.classId === "guardiao-midnight" || !ownerStats ? "campeao" : ownerStats.classId, 180, ownerStats?.color ?? "#a78bfa", false, true, Boolean(chal))}
     <text x="268" y="148" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">@${esc(o.login)}</text>
     ${ownerStats ? hpBar(178, 350, 180, last ? last.ownerHpLeft : ownerStats.hp, ownerStats.hp, ownerStats.color ?? "#7c3aed", "hp-champ", tl?.champ) : ""}
+    ${cartel}
     <text class="vs" x="450" y="252" text-anchor="middle" font-size="30" font-weight="900" fill="#f5c451">VS</text>
     ${chalBlock}
     ${chal ? combatEffects(tl, chalColor, ownerStats?.color ?? "#a855f7") : ""}

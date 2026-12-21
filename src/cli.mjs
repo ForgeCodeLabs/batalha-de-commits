@@ -17,6 +17,8 @@ import {
 import { loadConfig, resolveConfig, CONFIG_PATH } from "./config.mjs";
 import { fetchLifetimeActivity } from "./github.mjs";
 import { renderSvg } from "./render.mjs";
+import { applyResultToRecord, adjustRecordForRecalculation, formatRecord, formatStreak, normalizeRecord } from "./record.mjs";
+import { fetchGlobalRanking, renderGlobalRankingSvg } from "./global-ranking.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = join(ROOT, "data", "state.json");
@@ -78,7 +80,12 @@ export function applyBattle(state, {
     ownerHpLeft: result.ownerHpLeft, challengerHpLeft: result.challengerHpLeft,
     winner: result.winner,
   };
-  state.battles = (state.battles ?? 0) + 1;
+  result.record = applyResultToRecord(state, {
+    championWon: !result.challengerWon,
+    login: cfg.championLogin,
+    date,
+  });
+  state.battles = result.record.battles;
   delete state.lastBattleByUser; // legado do antigo limite diário, removido
   if (result.challengerWon) {
     const ranking = state.ranking ?? [];
@@ -91,7 +98,7 @@ export function applyBattle(state, {
   return result;
 }
 
-export function battleComment({ issueNumber = null, challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result, config = loadConfig() }) {
+export function battleComment({ issueNumber = null, challengerLogin, ownerActivity, challengerActivity, ownerCommits, challengerCommits, challengerClass, result, record = result.record, config = loadConfig() }) {
   const cfg = config.character ? config : resolveConfig(config);
   const oAct = asActivity(ownerActivity ?? ownerCommits);
   const cAct = asActivity(challengerActivity ?? challengerCommits);
@@ -103,6 +110,13 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
       : `- Turno ${l.turn}: @${l.attacker} usa **${l.move}**${l.crit ? " (CRÍTICO!)" : ""} — ${l.damage} de dano, @${l.defender} fica com ${l.defenderHpLeft} HP`);
   const svgUrl = `https://raw.githubusercontent.com/${cfg.repository}/main/${battleSvgPath(issueNumber)}?v=luta-completa`;
   const profileUrl = `https://github.com/${cfg.championLogin}#-batalha-de-commits`;
+  const globalRankingUrl = "https://github.com/ForgeCodeLabs/batalha-de-commits#-ranking-global";
+  const winnerName = result.challengerWon ? challengerLogin : cfg.championLogin;
+  const winnerCharacter = result.challengerWon ? (c.visualName ?? c.className) : (o.visualName ?? o.className);
+  const announcement = result.challengerWon
+    ? `> **Zebra na arena!** ${winnerCharacter} derrubou o campeão em ${result.turns} turnos e levou o nome para o ranking de vencedores.`
+    : `> **A arena continua defendida!** ${winnerCharacter} venceu em ${result.turns} turnos e manteve o campeão no topo.`;
+  const cartel = record ?? { wins: result.challengerWon ? 0 : 1, losses: result.challengerWon ? 1 : 0, battles: 1, winRate: result.challengerWon ? 0 : 1, streak: { type: result.challengerWon ? "loss" : "win", count: 1 } };
   return [
     `## ⚔️ A luta`,
     ``,
@@ -119,10 +133,20 @@ export function battleComment({ issueNumber = null, challengerLogin, ownerActivi
     `| @${cfg.championLogin} (campeão) | ${o.className} | ${o.commits} | ${o.prs} | ${o.issuesClosed} | ${o.rawPower} | ${o.level} | ${result.ownerHpLeft}/${o.hp} | ${o.atk} |`,
     `| @${challengerLogin} (desafiante) | ${c.className} | ${c.commits} | ${c.prs} | ${c.issuesClosed} | ${c.rawPower}${c.capped ? ` (efetivo ${c.effectivePower})` : ""} | ${c.level} | ${result.challengerHpLeft}/${c.hp} | ${c.atk} |`,
     ``,
-    `**Vencedor: @${result.winner}** em ${result.turns} turnos.`,
+    `## 🏆 Vitória de @${winnerName}!`,
+    ``,
+    announcement,
+    ``,
+    `### 📊 Cartel do campeão`,
+    ``,
+    `| Campeão | Vitórias | Derrotas | Batalhas | Aproveitamento | Sequência |`,
+    `|---|---:|---:|---:|---:|---|`,
+    `| @${cfg.championLogin} | ${cartel.wins} | ${cartel.losses} | ${cartel.battles} | ${Math.round(cartel.winRate * 100)}% | ${formatStreak(cartel)} |`,
+    ``,
+    `Cartel atualizado: **${formatRecord(cartel)}**. Veja também o [ranking global dos campeões](${globalRankingUrl}).`,
     result.challengerWon
       ? `🏆 @${challengerLogin} entrou para o ranking de vencedores da vitrine!`
-      : `O campeão defendeu a vitrine. Pode tentar de novo agora, inclusive com outro personagem.`,
+      : `Pode tentar de novo agora, inclusive com outro personagem.`,
     ``,
     `<details><summary>Últimos turnos</summary>`,
     ``, ...lines, ``, `</details>`,
@@ -156,6 +180,7 @@ async function main() {
     const fresh = {
       owner: { login: cfg.championLogin, stats: null }, updatedAt: null,
       battles: 0, lastBattle: null, ranking: [], statsSource: null,
+      record: { login: cfg.championLogin, wins: 0, losses: 0, battles: 0, winRate: 0, streak: { type: null, count: 0 }, lastBattleAt: null },
     };
     saveState(fresh);
     console.log(`Configurado: campeão @${cfg.championLogin} com ${cfg.character.visualName}.` +
@@ -179,6 +204,7 @@ async function main() {
   if (cmd === "update") {
     const act = await fetchLifetimeActivity(OWNER);
     state.owner = { login: OWNER, stats: statsForChampion(act, config.character) };
+    state.record = normalizeRecord(state, OWNER);
     state.updatedAt = new Date().toISOString();
     state.statsSource = act.source;
     saveState(state);
@@ -190,6 +216,7 @@ async function main() {
     if (!last?.challenger) throw new Error("Sem última batalha para recalcular.");
     const prevWon = last.challengerWon;
     const battlesBefore = state.battles ?? 0;
+    const recordBefore = normalizeRecord(state, OWNER);
     const result = applyBattle(state, {
       challengerLogin: last.challenger.login,
       ownerActivity: state.owner.stats,
@@ -200,6 +227,13 @@ async function main() {
       config,
     });
     state.battles = battlesBefore; // recalcular não é batalha nova
+    state.record = recordBefore;
+    result.record = adjustRecordForRecalculation(state, {
+      previousChallengerWon: prevWon,
+      challengerWon: result.challengerWon,
+      login: OWNER,
+      date: last.date,
+    });
     if (prevWon && !result.challengerWon) {
       const entry = (state.ranking ?? []).find((r) => r.login.toLowerCase() === last.challenger.login.toLowerCase());
       if (entry) { entry.wins -= 1; if (entry.wins <= 0) state.ranking = state.ranking.filter((r) => r !== entry); }
@@ -210,6 +244,14 @@ async function main() {
       challengerActivity: last.challenger.stats, challengerClass: last.challenger.stats.classId,
       result, config, issueNumber: last.issueNumber ?? null,
     }));
+    return;
+  }
+  if (cmd === "global-ranking") {
+    const registry = JSON.parse(readFileSync(join(ROOT, "data", "registry.json"), "utf8"));
+    const data = await fetchGlobalRanking(registry);
+    writeFileSync(join(ROOT, "data", "global-ranking.json"), JSON.stringify(data, null, 2) + "\n");
+    writeFileSync(join(ROOT, "assets", "ranking-global.svg"), renderGlobalRankingSvg(data));
+    console.log(`Ranking global atualizado com ${data.ranking.length} arena(s); ${data.errors.length} erro(s).`);
     return;
   }
   if (cmd === "battle") {
@@ -239,7 +281,7 @@ async function main() {
     }));
     return;
   }
-  console.error("Uso: node src/cli.mjs update | battle <login> [personagem] | mock | setup <login> [personagem] [owner/repo]");
+  console.error("Uso: node src/cli.mjs update | battle <login> [personagem] | global-ranking | mock | setup <login> [personagem] [owner/repo]");
   process.exitCode = 1;
 }
 
