@@ -1,15 +1,15 @@
 {
-  "battles": 5,
+  "battles": 6,
   "lastBattle": {
     "date": "2026-12-21",
-    "issueNumber": 10,
+    "issueNumber": 11,
     "log": [
       {
         "turn": 1,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Code Review Fatal",
-        "damage": 8,
+        "move": "Deploy de Sexta",
+        "damage": 12,
         "crit": false,
         "dodged": false,
         "defenderHpLeft": 591
@@ -18,48 +18,48 @@
         "turn": 2,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Commit Crítico",
-        "damage": 71,
+        "move": "Force Push",
+        "damage": 67,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 131
+        "defenderHpLeft": 124
       },
       {
         "turn": 3,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Esquiva",
-        "damage": 0,
+        "move": "Code Review Fatal",
+        "damage": 13,
         "crit": false,
-        "dodged": true,
-        "defenderHpLeft": 591
+        "dodged": false,
+        "defenderHpLeft": 578
       },
       {
         "turn": 4,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Merge Perfeito",
-        "damage": 71,
+        "move": "Code Review Fatal",
+        "damage": 67,
         "crit": false,
         "dodged": false,
-        "defenderHpLeft": 60
+        "defenderHpLeft": 57
       },
       {
         "turn": 5,
         "attacker": "tarxfzk",
         "defender": "tarcisoferreiradev",
-        "move": "Hotfix Relâmpago",
+        "move": "Deploy de Sexta",
         "damage": 10,
-        "crit": true,
+        "crit": false,
         "dodged": false,
-        "defenderHpLeft": 581
+        "defenderHpLeft": 568
       },
       {
         "turn": 6,
         "attacker": "tarcisoferreiradev",
         "defender": "tarxfzk",
-        "move": "Hotfix Relâmpago",
-        "damage": 71,
+        "move": "Refactor Brutal",
+        "damage": 67,
         "crit": false,
         "dodged": false,
         "defenderHpLeft": 0
@@ -70,27 +70,27 @@
       "stats": {
         "commits": 0,
         "prs": 0,
-        "issuesClosed": 6,
-        "contributions": 6,
-        "power": 18,
-        "rawPower": 18,
-        "effectivePower": 18,
+        "issuesClosed": 7,
+        "contributions": 7,
+        "power": 21,
+        "rawPower": 21,
+        "effectivePower": 21,
         "capped": false,
-        "classId": "cavaleiro",
-        "className": "Cavaleiro",
-        "visualName": "Cavaleiro Azul",
-        "color": "#38bdf8",
+        "classId": "berserker",
+        "className": "Berserker",
+        "visualName": "Berserker Vermelho",
+        "color": "#f87171",
         "level": 5,
-        "hp": 202,
-        "atk": 26,
-        "def": 11,
-        "critChance": 0.11196884002382072,
-        "dodge": 0.03
+        "hp": 191,
+        "atk": 34,
+        "def": 6,
+        "critChance": 0.16356056702055516,
+        "dodge": 0.02
       }
     },
     "challengerWon": false,
     "turns": 6,
-    "ownerHpLeft": 581,
+    "ownerHpLeft": 568,
     "challengerHpLeft": 0,
     "winner": "tarcisoferreiradev"
   },
@@ -119,16 +119,16 @@
   },
   "ranking": [],
   "statsSource": "graphql-lifetime-contributions",
-  "updatedAt": "2026-12-21T15:50:13.984Z",
+  "updatedAt": "2026-12-21T15:52:44.064Z",
   "record": {
     "login": "tarcisoferreiradev",
-    "wins": 5,
+    "wins": 6,
     "losses": 0,
-    "battles": 5,
+    "battles": 6,
     "winRate": 1,
     "streak": {
       "type": "win",
-      "count": 5
+      "count": 6
     },
     "lastBattleAt": "2026-12-21"
   }
